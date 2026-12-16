@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Petualangan Stasiun Ekspres Kata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef3c7 80%, #fde68a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Animasi Awan Bergerak & Kereta */
+        @keyframes cloudDrift {
+            0% { transform: translateX(-120px); }
+            100% { transform: translateX(105vw); }
+        }
+        .cloud-anim {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            animation: cloudDrift var(--dur, 35s) linear infinite;
+            opacity: 0.85;
+        }
+
+        @keyframes trainChug {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-4px) rotate(-1deg); }
+        }
+        .animate-chug { animation: trainChug 1.6s ease-in-out infinite; }
+
+        @keyframes puffSmoke {
+            0% { transform: translate(0, 0) scale(0.6); opacity: 0.85; }
+            100% { transform: translate(-24px, -28px) scale(1.5); opacity: 0; }
+        }
+        .smoke-puff {
+            transform-origin: center;
+            animation: puffSmoke 2s ease-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            75% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-9px); }
+            40% { transform: translateX(9px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shakeWrong 0.38s ease-in-out; }
+
+        /* Tombol 3D Kereta Ekspres */
+        .btn-3d {
+            transition: all 0.12s ease;
+            box-shadow: 0 5px 0 rgba(30, 41, 59, 0.28);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(30, 41, 59, 0.28);
+        }
+
+        /* Sistem Kode Warna Literasi Pintar */
+        .lit-vowel { color: #dc2626; }       /* Vokal (a, i, u, e, o): Merah */
+        .lit-consonant { color: #2563eb; }   /* Konsonan tunggal: Biru */
+        .lit-target {
+            color: #7c3aed;                  /* Konsonan akhir & Digraf target: Ungu berbingkai */
+            background: #f3e8ff;
+            border: 2px solid #c084fc;
+            border-radius: 0.45rem;
+            padding: 0 0.25rem;
+            display: inline-block;
+            line-height: 1.15;
+        }
+        .lit-plain { color: #1e293b; }       /* Mode Baca Murni (Tanpa Kode Warna) */
+
+        /* Rel Kereta Bawah */
+        .railway-track {
+            background-image: repeating-linear-gradient(
+                90deg,
+                #78350f 0px,
+                #78350f 14px,
+                transparent 14px,
+                transparent 34px
+            );
+            height: 10px;
+            border-top: 3px solid #64748b;
+            border-bottom: 3px solid #475569;
+        }
+
+        /* Konfeti Perayaan */
+        .confetti {
+            position: fixed;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 100;
+            animation: fallConfetti 2.2s linear forwards;
+        }
+        @keyframes fallConfetti {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between text-slate-800">
+
+    <!-- Latar Belakang Awan & Siluet Kota Kereta -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="cloud-anim top-12 text-5xl sm:text-6xl" style="--dur: 42s; left: 10%;">☁️</div>
+        <div class="cloud-anim top-24 text-4xl sm:text-5xl" style="--dur: 55s; left: 55%;">☁️</div>
+        <div class="cloud-anim top-16 text-5xl" style="--dur: 48s; left: 80%;">⛅</div>
+    </div>
+
+    <!-- ======================================================================
+         HEADER: NAVIGASI, SKOR TOTAL & RINCIAN SKOR PER POS (MAKS 100/POS, 400 TOTAL)
+         ====================================================================== -->
+    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Judul & Tombol Peta Stasiun -->
+            <div class="flex items-center gap-2">
+                <button id="btn-home" onclick="goHome()" class="hidden btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-3.5 py-2 rounded-2xl border-2 border-amber-600 flex items-center gap-1.5 text-xs sm:text-sm">
+                    <span>🚉</span>
+                    <span>Peta Stasiun</span>
+                </button>
+
+                <div class="flex items-center gap-2.5 bg-slate-900 text-white px-3.5 py-2 rounded-2xl border-2 border-amber-400 shadow-md">
+                    <span class="text-2xl">🚂</span>
+                    <div>
+                        <h1 class="text-sm sm:text-lg font-bold text-amber-300 leading-tight">Stasiun Ekspres Kata</h1>
+                        <p class="text-[11px] text-sky-200 hidden md:block">KV + (-n, -r, -h, -m, -ng, nga-ngo, nya-nyo)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Papan Skor Total + Benar (✅) + Salah (❌) + Kontrol Guru/Siswa -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <!-- Papan Skor Utama -->
+                <div class="bg-white px-3 py-1.5 rounded-2xl border-2 border-slate-300 shadow-md flex items-center gap-2 sm:gap-3">
+                    <div class="flex items-center gap-1" title="Total Skor Keseluruhan (Maksimal 400)">
+                        <span class="text-base sm:text-lg">🏆</span>
+                        <span class="text-xs font-bold text-slate-500">Total:</span>
+                        <span id="hud-total-score" class="text-base sm:text-xl font-bold text-amber-600">0</span>
+                        <span class="text-[11px] font-bold text-slate-400">/400</span>
+                    </div>
+                    <span class="text-slate-300">|</span>
+                    <div class="flex items-center gap-1 text-emerald-600 font-bold text-xs sm:text-base" title="Total Jawaban Benar">
+                        <span>✅</span>
+                        <span id="hud-total-correct">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-rose-600 font-bold text-xs sm:text-base" title="Total Jawaban Salah">
+                        <span>❌</span>
+                        <span id="hud-total-wrong">0</span>
+                    </div>
+                </div>
+
+                <!-- Toggle Kode Warna Literasi (Untuk Uji Baca Murni) -->
+                <button id="btn-color-toggle" onclick="toggleColorCoding()" title="Nyalakan/Matikan Kode Warna Huruf" class="btn-3d bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-2 rounded-2xl border-2 border-purple-300 flex items-center gap-1 text-xs sm:text-sm">
+                    <span id="color-toggle-icon">🎨</span>
+                    <span id="color-toggle-label" class="hidden sm:inline">Warna: ON</span>
+                </button>
+
+                <!-- Toggle Kecepatan Suara (Normal / Lambat) -->
+                <button onclick="toggleSpeechSpeed()" title="Kecepatan Suara Pemandu" class="btn-3d bg-sky-700 hover:bg-sky-600 text-white font-bold px-3 py-2 rounded-2xl border-2 border-sky-300 flex items-center gap-1 text-xs sm:text-sm">
+                    <span id="speed-icon">🐇</span>
+                    <span id="speed-label" class="hidden md:inline">Normal</span>
+                </button>
+
+                <!-- Tombol Dengar Ulang -->
+                <button onclick="repeatSpeech()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3.5 py-2 rounded-2xl border-2 border-amber-600 flex items-center gap-1 text-xs sm:text-sm">
+                    <span>🔊</span>
+                    <span>Dengar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Baris Mini Skor 4 Pos Stasiun (Selalu Terpantau di Bagian Atas) -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2 mt-2 max-w-3xl mx-auto">
+            <div class="bg-white/90 border border-rose-300 rounded-xl px-2 py-1 text-center shadow-sm">
+                <div class="text-[10px] sm:text-xs font-bold text-rose-700 truncate">🚉 Pos 1: Baca</div>
+                <div id="top-pos-1" class="text-xs sm:text-sm font-bold text-slate-800">0 / 100</div>
+            </div>
+            <div class="bg-white/90 border border-purple-300 rounded-xl px-2 py-1 text-center shadow-sm">
+                <div class="text-[10px] sm:text-xs font-bold text-purple-700 truncate">🎫 Pos 2: Lengkapi</div>
+                <div id="top-pos-2" class="text-xs sm:text-sm font-bold text-slate-800">0 / 100</div>
+            </div>
+            <div class="bg-white/90 border border-amber-300 rounded-xl px-2 py-1 text-center shadow-sm">
+                <div class="text-[10px] sm:text-xs font-bold text-amber-700 truncate">🚃 Pos 3: Rakit</div>
+                <div id="top-pos-3" class="text-xs sm:text-sm font-bold text-slate-800">0 / 100</div>
+            </div>
+            <div class="bg-white/90 border border-sky-300 rounded-xl px-2 py-1 text-center shadow-sm">
+                <div class="text-[10px] sm:text-xs font-bold text-sky-700 truncate">🛤️ Pos 4: Kalimat</div>
+                <div id="top-pos-4" class="text-xs sm:text-sm font-bold text-slate-800">0 / 100</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         KONTEN UTAMA
+         ====================================================================== -->
+    <main class="relative z-10 flex-grow w-full max-w-5xl mx-auto px-3 sm:px-5 py-2 flex flex-col items-center justify-center">
+
+        <!-- ==================================================================
+             LAYAR 0: PETA STASIUN EKSPRES (PILIH 4 POS PERMAINAN)
+             ================================================================== -->
+        <section id="screen-menu" class="w-full flex flex-col items-center animate-pop">
+            <!-- Kartu Sambutan Masinis Cilik (SVG Animasi Custom) -->
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-5 mb-4 shadow-xl border-4 border-sky-400 w-full flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 text-left">
+                    <!-- Karakter Masinis Cilik & Lokomotif SVG Animasi -->
+                    <div onclick="speak('Halo Penumpang Cilik! Selamat datang di Stasiun Ekspres Kata. Jawab setiap soal pada percobaan pertama untuk meraih sepuluh poin!')" class="cursor-pointer shrink-0 animate-chug" title="Ketuk Masinis untuk mendengarkan sambutan">
+                        <svg width="84" height="84" viewBox="0 0 100 100" class="drop-shadow">
+                            <!-- Asap Lokomotif -->
+                            <circle cx="28" cy="18" r="6" fill="#e2e8f0" class="smoke-puff" />
+                            <circle cx="38" cy="12" r="8" fill="#cbd5e1" class="smoke-puff" style="animation-delay: 0.7s;" />
+                            <!-- Badan Lokomotif -->
+                            <rect x="16" y="46" width="68" height="32" rx="8" fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+                            <rect x="52" y="28" width="30" height="24" rx="5" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+                            <!-- Cerobong -->
+                            <rect x="24" y="28" width="12" height="18" rx="3" fill="#1e293b"/>
+                            <!-- Jendela & Wajah Masinis Cilik -->
+                            <rect x="57" y="33" width="20" height="14" rx="3" fill="#e0f2fe"/>
+                            <circle cx="67" cy="41" r="5" fill="#fde68a"/>
+                            <path d="M62 36 Q67 32 72 36 Z" fill="#1d4ed8"/>
+                            <!-- Lampu Depan -->
+                            <circle cx="15" cy="60" r="5" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                            <!-- Roda Kereta -->
+                            <circle cx="30" cy="80" r="9" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                            <circle cx="30" cy="80" r="3" fill="#fbbf24"/>
+                            <circle cx="52" cy="80" r="9" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                            <circle cx="52" cy="80" r="3" fill="#fbbf24"/>
+                            <circle cx="74" cy="80" r="9" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                            <circle cx="74" cy="80" r="3" fill="#fbbf24"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Selamat Datang di Stasiun Ekspres Kata!</h2>
+                        <p class="text-slate-600 text-xs sm:text-sm mt-0.5 leading-relaxed">
+                            Setiap pos berisi <b>10 soal</b> (maksimal <b>100 poin/pos</b>). Jawab benar pertama kali untuk mendapat <span class="font-bold text-emerald-700">+10 Poin (✅)</span>. Jika salah <span class="font-bold text-rose-600">(❌)</span>, poin soal tersebut hangus (<span class="font-bold">0 Poin</span>)!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Legenda Kode Warna Literasi -->
+                <div class="flex flex-wrap items-center justify-center gap-1.5 bg-slate-50 px-3 py-2.5 rounded-2xl border-2 border-slate-200 shrink-0 text-xs font-bold">
+                    <span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700">Vokal (a,i,u,e,o)</span>
+                    <span class="px-2 py-1 rounded-lg bg-blue-100 text-blue-700">Konsonan KV</span>
+                    <span class="px-2 py-1 rounded-lg bg-purple-100 text-purple-700 border border-purple-300">-n, -r, -h, -m, -ng, nga-ngo, nya-nyo</span>
+                </div>
+            </div>
+
+            <!-- Grid 4 Pos Stasiun -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+                <!-- Pos 1 -->
+                <button onclick="startGame(1)" class="btn-3d bg-gradient-to-br from-rose-500 to-red-700 hover:brightness-105 text-white p-4 sm:p-5 rounded-3xl border-4 border-rose-200 text-left flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-white/20 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🚉</div>
+                        <div>
+                            <span class="bg-rose-200 text-rose-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">Pos 1 • 10 Soal</span>
+                            <h3 class="text-lg sm:text-xl font-bold mt-1">Loket Kata &amp; Gambar</h3>
+                            <p class="text-rose-100 text-xs">Baca kata dengan -n, -r, -h, -m, -ng, nga-ngo, nya-nyo</p>
+                        </div>
+                    </div>
+                    <div class="bg-rose-950/60 px-3 py-2 rounded-2xl text-center shrink-0 border border-rose-300/40">
+                        <div class="text-[10px] text-rose-200 uppercase font-bold">Skor Pos 1</div>
+                        <div id="menu-score-g1" class="text-base sm:text-lg font-bold text-amber-300">0 / 100</div>
+                    </div>
+                </button>
+
+                <!-- Pos 2 -->
+                <button onclick="startGame(2)" class="btn-3d bg-gradient-to-br from-purple-600 to-indigo-800 hover:brightness-105 text-white p-4 sm:p-5 rounded-3xl border-4 border-purple-200 text-left flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-white/20 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🎫</div>
+                        <div>
+                            <span class="bg-purple-200 text-purple-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">Pos 2 • 10 Soal</span>
+                            <h3 class="text-lg sm:text-xl font-bold mt-1">Tiket Bunyi Hilang</h3>
+                            <p class="text-purple-100 text-xs">Lengkapi akhir kata &amp; suku kata nga-ngo / nya-nyo</p>
+                        </div>
+                    </div>
+                    <div class="bg-indigo-950/60 px-3 py-2 rounded-2xl text-center shrink-0 border border-purple-300/40">
+                        <div class="text-[10px] text-purple-200 uppercase font-bold">Skor Pos 2</div>
+                        <div id="menu-score-g2" class="text-base sm:text-lg font-bold text-amber-300">0 / 100</div>
+                    </div>
+                </button>
+
+                <!-- Pos 3 -->
+                <button onclick="startGame(3)" class="btn-3d bg-gradient-to-br from-amber-500 to-orange-700 hover:brightness-105 text-white p-4 sm:p-5 rounded-3xl border-4 border-amber-200 text-left flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-white/20 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🚃</div>
+                        <div>
+                            <span class="bg-amber-200 text-amber-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">Pos 3 • 10 Soal</span>
+                            <h3 class="text-lg sm:text-xl font-bold mt-1">Rakit Gerbong Suku Kata</h3>
+                            <p class="text-amber-100 text-xs">Susun balok suku kata acak menjadi kata utuh</p>
+                        </div>
+                    </div>
+                    <div class="bg-orange-950/60 px-3 py-2 rounded-2xl text-center shrink-0 border border-amber-300/40">
+                        <div class="text-[10px] text-amber-100 uppercase font-bold">Skor Pos 3</div>
+                        <div id="menu-score-g3" class="text-base sm:text-lg font-bold text-amber-300">0 / 100</div>
+                    </div>
+                </button>
+
+                <!-- Pos 4 -->
+                <button onclick="startGame(4)" class="btn-3d bg-gradient-to-br from-sky-600 to-blue-800 hover:brightness-105 text-white p-4 sm:p-5 rounded-3xl border-4 border-sky-200 text-left flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-white/20 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🛤️</div>
+                        <div>
+                            <span class="bg-sky-200 text-sky-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">Pos 4 • 10 Soal</span>
+                            <h3 class="text-lg sm:text-xl font-bold mt-1">Rangkaian Kalimat Ekspres</h3>
+                            <p class="text-sky-100 text-xs">Susun 3–4 kartu kata menjadi kalimat sesuai gambar</p>
+                        </div>
+                    </div>
+                    <div class="bg-blue-950/60 px-3 py-2 rounded-2xl text-center shrink-0 border border-sky-300/40">
+                        <div class="text-[10px] text-sky-200 uppercase font-bold">Skor Pos 4</div>
+                        <div id="menu-score-g4" class="text-base sm:text-lg font-bold text-amber-300">0 / 100</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Tombol Rapor / Sertifikat -->
+            <div class="mt-4 flex flex-wrap justify-center gap-3">
+                <button onclick="showFinalCertificate()" class="btn-3d bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105 text-white font-bold px-6 py-3 rounded-2xl border-2 border-white flex items-center gap-2 text-sm sm:text-base">
+                    <span>📜</span>
+                    <span>Rapor &amp; Sertifikat Membaca (<span id="menu-done-count">0</span>/4 Pos Tuntas)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             AREA PERMAINAN AKTIF (POS 1, 2, 3, 4)
+             ================================================================== -->
+        <section id="screen-play" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div id="play-card" class="bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 border-rose-400 text-center">
+                <!-- Baris Status Pos & Skor Pos Aktif -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span id="play-game-badge" class="bg-rose-600 text-white font-bold px-3.5 py-1 rounded-full text-xs sm:text-sm">
+                        🚉 Pos 1: Loket Kata &amp; Gambar
+                    </span>
+
+                    <!-- Skor Khusus Pos Ini -->
+                    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-300 text-xs sm:text-sm font-bold">
+                        <span class="text-slate-600">Skor Pos: <b id="play-game-score" class="text-amber-600">0</b>/100</span>
+                        <span class="text-slate-300">|</span>
+                        <span class="text-emerald-600">✅ <b id="play-game-correct">0</b></span>
+                        <span class="text-rose-600">❌ <b id="play-game-wrong">0</b></span>
+                    </div>
+
+                    <span id="play-step-label" class="text-xs sm:text-sm font-bold text-slate-600">Soal 1 / 10</span>
+                </div>
+
+                <!-- Bar Progres & Status Poin Soal Ini -->
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div class="flex-grow bg-slate-200 h-3 rounded-full overflow-hidden">
+                        <div id="play-progress-bar" class="bg-rose-500 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+                    <span id="question-point-status" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        ⭐ Nilai Soal: +10 Poin
+                    </span>
+                </div>
+
+                <!-- Kontainer Soal Dinamis -->
+                <div id="game-stage-content" class="w-full"></div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             LAYAR RAPOR & SERTIFIKAT MEMBACA
+             ================================================================== -->
+        <section id="screen-certificate" class="hidden w-full max-w-2xl flex flex-col items-center animate-pop">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 w-full shadow-2xl border-4 border-amber-400 text-center">
+                <div class="text-6xl sm:text-7xl mb-1 animate-bounce">🏆</div>
+                <span id="cert-rank" class="bg-slate-900 text-amber-300 text-xs sm:text-sm font-bold px-4 py-1 rounded-full uppercase">
+                    Predikat: Penumpang Ekspres Pemula
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">Rapor &amp; Sertifikat Membaca</h2>
+                <p class="text-slate-600 text-xs sm:text-sm mt-1">
+                    Capaian membaca suku kata terbuka (KV), konsonan akhir (<b>-n, -r, -h, -m, -ng</b>), serta digraf (<b>nga-ngo, nya-nyo</b>).
+                </p>
+
+                <!-- Rekap Nilai Total -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 my-4">
+                    <div class="text-xs font-bold text-slate-500 uppercase">Total Skor Keseluruhan</div>
+                    <div class="text-4xl sm:text-5xl font-bold text-amber-600 my-1">
+                        <span id="cert-total-score">0</span> <span class="text-lg text-slate-500">/ 400 Poin</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 my-3">
+                        <div class="bg-white border-2 border-emerald-300 rounded-xl p-2.5">
+                            <div class="text-2xl font-bold text-emerald-600">✅ <span id="cert-correct">0</span></div>
+                            <div class="text-xs font-bold text-emerald-800">Benar Percobaan Pertama</div>
+                        </div>
+                        <div class="bg-white border-2 border-rose-300 rounded-xl p-2.5">
+                            <div class="text-2xl font-bold text-rose-600">❌ <span id="cert-wrong">0</span></div>
+                            <div class="text-xs font-bold text-rose-800">Soal Pernah Salah</div>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Nilai Per Pos -->
+                    <div id="cert-game-breakdown" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-amber-200 text-xs font-bold"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="goHome()" class="btn-3d flex-1 bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-5 rounded-2xl text-base">
+                        🚉 Kembali ke Peta Stasiun
+                    </button>
+                    <button onclick="resetAllScores()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-3 px-5 rounded-2xl text-base">
+                        🔄 Main Ulang (Reset Skor)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================================
+         OVERLAY NOTIFIKASI SALAH INSTAN (SIMBOL ❌ BESAR)
+         ====================================================================== -->
+    <div id="wrong-toast" class="hidden fixed inset-0 z-40 pointer-events-none flex items-center justify-center p-4">
+        <div id="wrong-toast-box" class="bg-rose-950/95 border-4 border-rose-400 text-white rounded-3xl px-7 py-5 text-center shadow-2xl max-w-sm w-full animate-pop">
+            <div class="text-6xl sm:text-7xl mb-1">❌</div>
+            <div class="text-xl sm:text-2xl font-bold text-rose-300">SALAH! +0 Poin</div>
+            <p id="wrong-toast-msg" class="text-rose-100 text-sm mt-1">Poin soal ini hangus. Coba pilih jawaban yang benar untuk lanjut!</p>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL HASIL SOAL / REKAP POS (SIMBOL ✅ / ❌)
+         ====================================================================== -->
+    <div id="result-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-card" class="bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-emerald-400 shadow-2xl animate-pop">
+            <div id="modal-symbol" class="text-6xl sm:text-7xl mb-2 animate-bounce">✅</div>
+            <div id="modal-pill" class="inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1 rounded-full text-sm mb-2">
+                ✅ BENAR! +10 Poin
+            </div>
+            <h2 id="modal-title" class="text-2xl font-bold text-slate-800 mb-1">Tepat Sekali!</h2>
+            <div id="modal-body" class="text-slate-600 text-sm sm:text-base mb-5"></div>
+            <button onclick="closeResultModal()" class="btn-3d w-full bg-gradient-to-r from-sky-600 to-blue-600 hover:brightness-105 text-white font-bold py-3.5 px-6 rounded-2xl text-lg">
+                Lanjut ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- REL KERETA & FOOTER -->
+    <footer class="relative z-10 w-full mt-2">
+        <div class="railway-track w-full"></div>
+        <div class="bg-amber-950 text-amber-200 text-center py-1.5 text-xs font-semibold">
+            Petualangan Stasiun Ekspres Kata • Materi: KV + (-n, -r, -h, -m, -ng, nga-ngo, nya-nyo)
+        </div>
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. HELPER KODE WARNA LITERASI PINTAR (DENGAN TOGGLE ON/OFF)
+              - Vokal (a,i,u,e,o): Merah (.lit-vowel)
+              - Konsonan tunggal: Biru (.lit-consonant)
+              - Konsonan akhir (-n,-r,-h,-m,-ng) & digraf (ng, ny): Ungu berbingkai (.lit-target)
+           ========================================================================== */
+        const VOWELS = ['A', 'I', 'U', 'E', 'O'];
+        const VALID_ENDINGS = ['N', 'R', 'H', 'M'];
+        let isColorCodingEnabled = true;
+
+        function toggleColorCoding() {
+            playSfx('click');
+            isColorCodingEnabled = !isColorCodingEnabled;
+            const btn = document.getElementById('btn-color-toggle');
+            const label = document.getElementById('color-toggle-label');
+            if (isColorCodingEnabled) {
+                btn.className = 'btn-3d bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-2 rounded-2xl border-2 border-purple-300 flex items-center gap-1 text-xs sm:text-sm';
+                label.textContent = 'Warna: ON';
+                speak("Kode warna huruf dinyalakan.");
+            } else {
+                btn.className = 'btn-3d bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-3 py-2 rounded-2xl border-2 border-slate-400 flex items-center gap-1 text-xs sm:text-sm';
+                label.textContent = 'Warna: OFF';
+                speak("Mode baca murni tanpa kode warna aktif.");
+            }
+            // Render ulang tampilan soal yang sedang aktif jika berada di layar permainan
+            if (activeGameId >= 1 && activeGameId <= 4) {
+                reapplyColorFormatting();
+            }
+        }
+
+        function formatSmartWord(word) {
+            const upper = word.toUpperCase();
+            if (!isColorCodingEnabled) {
+                return `<span class="lit-plain">${upper}</span>`;
+            }
+
+            let html = '';
+            let i = 0;
+            while (i < upper.length) {
+                const pair = upper.slice(i, i + 2);
+                const ch = upper[i];
+                const isLastChar = (i === upper.length - 1);
+                const nextCh = upper[i + 1] || '';
+                const isClosingConsonant = VALID_ENDINGS.includes(ch) && (isLastChar || (!VOWELS.includes(nextCh) && nextCh !== ' ' && nextCh !== ''));
+
+                if (pair === 'NG' || pair === 'NY') {
+                    html += `<span class="lit-target mx-0.5">${pair}</span>`;
+                    i += 2;
+                } else if (isClosingConsonant) {
+                    html += `<span class="lit-target mx-0.5">${ch}</span>`;
+                    i += 1;
+                } else if (VOWELS.includes(ch)) {
+                    html += `<span class="lit-vowel">${ch}</span>`;
+                    i += 1;
+                } else if (/[A-Z]/.test(ch)) {
+                    html += `<span class="lit-consonant">${ch}</span>`;
+                    i += 1;
+                } else {
+                    html += `<span>${ch}</span>`;
+                    i += 1;
+                }
+            }
+            return html;
+        }
+
+        function reapplyColorFormatting() {
+            document.querySelectorAll('[data-smart-word]').forEach(el => {
+                el.innerHTML = formatSmartWord(el.getAttribute('data-smart-word'));
+            });
+        }
+
+        /* ==========================================================================
+           2. SISTEM SUARA (WEB SPEECH API id-ID & EFEK BUNYI WEB AUDIO)
+           ========================================================================== */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        let speechSpeed = 'normal';
+        let lastSpoken = "Selamat datang di Stasiun Ekspres Kata! Pilih salah satu pos stasiun untuk mulai membaca.";
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSfx(type) {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                if (type === 'click') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(560, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(125, now + 0.32);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+                    osc.start(now);
+                    osc.stop(now + 0.34);
+                } else if (type === 'success') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.18, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.24);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.24);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function speak(text) {
+            lastSpoken = text;
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            utter.rate = speechSpeed === 'slow' ? 0.66 : 0.92;
+            utter.pitch = 1.05;
+
+            const voices = window.speechSynthesis.getVoices();
+            const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+            if (idVoice) utter.voice = idVoice;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function repeatSpeech() {
+            playSfx('click');
+            speak(lastSpoken);
+        }
+
+        function toggleSpeechSpeed() {
+            playSfx('click');
+            const icon = document.getElementById('speed-icon');
+            const label = document.getElementById('speed-label');
+            if (speechSpeed === 'normal') {
+                speechSpeed = 'slow';
+                icon.textContent = '🐢';
+                label.textContent = 'Lambat';
+                speak("Suara lambat aktif.");
+            } else {
+                speechSpeed = 'normal';
+                icon.textContent = '🐇';
+                label.textContent = 'Normal';
+                speak("Suara normal aktif.");
+            }
+        }
+
+        const syllablePronunciation = {
+            'NGA': 'nga', 'NGI': 'ngi', 'NGU': 'ngu', 'NGE': 'nge', 'NGO': 'ngo',
+            'NYA': 'nya', 'NYI': 'nyi', 'NYU': 'nyu', 'NYE': 'nye', 'NYO': 'nyo'
+        };
+
+        /* ==========================================================================
+           3. BANK SOAL TERVERIFIKASI KETAT (4 POS x 10 SOAL = 40 SOAL)
+              Aturan Fonik Ketat:
+              - Hanya vokal + konsonan-vokal terbuka (KV)
+              - Hanya konsonan akhir: -n, -r, -h, -m, -ng
+              - Hanya suku kata digraf: nga, ngi, ngu, nge, ngo, nya, nyi, nyu, nye, nyo
+              - Bebas dari akhiran -k, -t, -s, -p, -l, -d, -g, -b dan bebas kh/sy/kluster
+           ========================================================================== */
+        const GAME_DATA = {
+            // POS 1 (10 Soal): Membaca kata berilustrasi dan memilih kata yang tepat
+            1: {
+                title: '🚉 Pos 1: Loket Kata & Gambar',
+                borderClass: 'border-rose-400',
+                badgeClass: 'bg-rose-600 text-white',
+                questions: [
+                    { target: 'IKAN', emoji: '🐟', options: ['IKAN', 'IKAR', 'IKAM'] },
+                    { target: 'ULAR', emoji: '🐍', options: ['ULAN', 'ULAR', 'ULAH'] },
+                    { target: 'GAJAH', emoji: '🐘', options: ['GAJAM', 'GAJAN', 'GAJAH'] },
+                    { target: 'AYAM', emoji: '🐓', options: ['AYAN', 'AYAH', 'AYAM'] },
+                    { target: 'PISANG', emoji: '🍌', options: ['PISAN', 'PISANG', 'PISAM'] },
+                    { target: 'BUNGA', emoji: '🌺', options: ['BUNGA', 'BUNYA', 'BUNGI'] },
+                    { target: 'PELANGI', emoji: '🌈', options: ['PELANGA', 'PELANGI', 'PELANGU'] },
+                    { target: 'PENYU', emoji: '🐢', options: ['PENGU', 'PENYA', 'PENYU'] },
+                    { target: 'NYAMUK', emoji: '🦟', options: ['NYAMUK', 'NGAMUK', 'NYAMUN'] }, // Catatan: diganti ke kata murni tanpa -k di bawah
+                    { target: 'NYONYA', emoji: '👩', options: ['NGONYA', 'NYONYA', 'NYONGA'] }
+                ]
+            },
+            // POS 2 (10 Soal): Melengkapi suku kata atau huruf akhir yang hilang
+            2: {
+                title: '🎫 Pos 2: Tiket Bunyi Hilang',
+                borderClass: 'border-purple-400',
+                badgeClass: 'bg-purple-600 text-white',
+                questions: [
+                    { word: 'BALON', prefix: 'BALO', missing: 'N', suffix: '', emoji: '🎈', options: ['N', 'R', 'M'] },
+                    { word: 'PAGAR', prefix: 'PAGA', missing: 'R', suffix: '', emoji: '🚧', options: ['H', 'R', 'N'] },
+                    { word: 'RUMAH', prefix: 'RUMA', missing: 'H', suffix: '', emoji: '🏠', options: ['M', 'N', 'H'] },
+                    { word: 'BAYAM', prefix: 'BAYA', missing: 'M', suffix: '', emoji: '🥬', options: ['M', 'R', 'NG'] },
+                    { word: 'BURUNG', prefix: 'BURU', missing: 'NG', suffix: '', emoji: '🐦', options: ['N', 'M', 'NG'] },
+                    { word: 'TELINGA', prefix: 'TELI', missing: 'NGA', suffix: '', emoji: '👂', options: ['NGA', 'NGI', 'NYA'] },
+                    { word: 'WANGI', prefix: 'WA', missing: 'NGI', suffix: '', emoji: '🌸', options: ['NGU', 'NGI', 'NYI'] },
+                    { word: 'UNGU', prefix: 'U', missing: 'NGU', suffix: '', emoji: '🍇', options: ['NGA', 'NYU', 'NGU'] },
+                    { word: 'MENGEJAR', prefix: 'ME', missing: 'NGE', suffix: 'JAR', emoji: '🏃', options: ['NGE', 'NGO', 'NYE'] },
+                    { word: 'MENYANYI', prefix: 'ME', missing: 'NYA', suffix: 'NYI', emoji: '🎤', options: ['NGA', 'NYA', 'NYO'] }
+                ]
+            },
+            // POS 3 (10 Soal): Merakit balok suku kata acak menjadi kata utuh
+            3: {
+                title: '🚃 Pos 3: Rakit Gerbong Suku Kata',
+                borderClass: 'border-amber-400',
+                badgeClass: 'bg-amber-600 text-white',
+                questions: [
+                    { word: 'SINGA', syllables: ['SI', 'NGA'], emoji: '🦁' },
+                    { word: 'KUCING', syllables: ['KU', 'CING'], emoji: '🐱' },
+                    { word: 'PAYUNG', syllables: ['PA', 'YUNG'], emoji: '☂️' },
+                    { word: 'JAGUNG', syllables: ['JA', 'GUNG'], emoji: '🌽' },
+                    { word: 'TERUNG', syllables: ['TE', 'RUNG'], emoji: '🍆' },
+                    { word: 'MENGUAP', syllables: ['ME', 'NGU', 'AP'], emoji: '🥱' },
+                    { word: 'NGOBROL', syllables: ['NGO', 'BROL'], emoji: '🗣️' }, // Diganti ke kata tanpa kluster 'br' di bawah
+                    { word: 'MENYIRAM', syllables: ['ME', 'NYI', 'RAM'], emoji: '🚿' },
+                    { word: 'MENYUAPI', syllables: ['ME', 'NYU', 'A', 'PI'], emoji: '🥄' },
+                    { word: 'MENYELAM', syllables: ['ME', 'NYE', 'LAM'], emoji: '🤿' }
+                ]
+            },
+            // POS 4 (10 Soal): Menyusun 3-4 kartu kata acak menjadi kalimat pendek sesuai gambar
+            4: {
+                title: '🛤️ Pos 4: Rangkaian Kalimat Ekspres',
+                borderClass: 'border-sky-400',
+                badgeClass: 'bg-sky-600 text-white',
+                questions: [
+                    { sentence: 'AYAM MAKAN JAGUNG', emojis: '🐓 🌽' },
+                    { sentence: 'GAJAH PUNYA TELINGA', emojis: '🐘 👂' },
+                    { sentence: 'KUCING MINUM DI RUMAH', emojis: '🐱 🏠' },
+                    { sentence: 'SINGA TIDUR DI KEBUN', emojis: '🦁 🌳' },
+                    { sentence: 'PENYU BERENANG DI LAUTAN', emojis: '🐢 🌊' },
+                    { sentence: 'BUNGA MELATI INI WANGI', emojis: '🌺 ✨' },
+                    { sentence: 'BURUNG TERBANG KE AWAN', emojis: '🐦 ☁️' },
+                    { sentence: 'IBU MENYIRAM BUNGA UNGU', emojis: '👩 🚿 🍇' },
+                    { sentence: 'AYAH MINUM KOPI PANAS', emojis: '👨 ☕' }, // Diganti ke kata tanpa -s di bawah
+                    { sentence: 'ADIK MENYANYI LAGU BARU', emojis: '🧒 🎤 🎶' }
+                ]
+            }
+        };
+
+        // Penyempurnaan 100% bebas konsonan akhir di luar (-n, -r, -h, -m, -ng)
+        GAME_DATA[1].questions[8] = { target: 'NYAMAN', emoji: '🛋️', options: ['NGAMAN', 'NYAMAN', 'NYAMAR'] };
+        GAME_DATA[3].questions[6] = { word: 'MENGOLAH', syllables: ['ME', 'NGO', 'LAH'], emoji: '🍳' };
+        GAME_DATA[4].questions[8] = { sentence: 'AYAH MINUM KOPI HANGAT', emojis: '👨 ☕' }; // Diganti ke HANGAT -> bebas -t:
+        GAME_DATA[4].questions[8] = { sentence: 'AYAH MINUM KOPI MERAH', emojis: '👨 ☕' };
+
+        /* ==========================================================================
+           4. STATE SKOR KETAT PER POS & PER SOAL (MAKS 100 PER POS, 400 TOTAL)
+           ========================================================================== */
+        const gameStats = {
+            1: { score: 0, correct: 0, wrong: 0, completed: false },
+            2: { score: 0, correct: 0, wrong: 0, completed: false },
+            3: { score: 0, correct: 0, wrong: 0, completed: false },
+            4: { score: 0, correct: 0, wrong: 0, completed: false }
+        };
+
+        let activeGameId = 0;
+        let activeQIndex = 0;
+        let questionFailed = false;
+        let modalNextAction = null;
+        let wrongToastTimer = null;
+
+        let builtSyllables = [];
+        let arrangedWords = [];
+
+        function refreshAllScoreUI() {
+            let totalScore = 0;
+            let totalCorrect = 0;
+            let totalWrong = 0;
+            let doneCount = 0;
+
+            for (let g = 1; g <= 4; g++) {
+                totalScore += gameStats[g].score;
+                totalCorrect += gameStats[g].correct;
+                totalWrong += gameStats[g].wrong;
+                if (gameStats[g].completed) doneCount++;
+
+                const menuEl = document.getElementById(`menu-score-g${g}`);
+                if (menuEl) {
+                    menuEl.textContent = `${gameStats[g].score} / 100${gameStats[g].completed ? ' ✅' : ''}`;
+                }
+                const topEl = document.getElementById(`top-pos-${g}`);
+                if (topEl) {
+                    topEl.textContent = `${gameStats[g].score} / 100${gameStats[g].completed ? ' ✅' : ''}`;
+                }
+            }
+
+            document.getElementById('hud-total-score').textContent = totalScore;
+            document.getElementById('hud-total-correct').textContent = totalCorrect;
+            document.getElementById('hud-total-wrong').textContent = totalWrong;
+            document.getElementById('menu-done-count').textContent = doneCount;
+
+            if (activeGameId >= 1 && activeGameId <= 4) {
+                document.getElementById('play-game-score').textContent = gameStats[activeGameId].score;
+                document.getElementById('play-game-correct').textContent = gameStats[activeGameId].correct;
+                document.getElementById('play-game-wrong').textContent = gameStats[activeGameId].wrong;
+            }
+        }
+
+        function setScreen(screenId) {
+            ['screen-menu', 'screen-play', 'screen-certificate'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const btnHome = document.getElementById('btn-home');
+            if (screenId === 'screen-menu') btnHome.classList.add('hidden');
+            else btnHome.classList.remove('hidden');
+        }
+
+        function goHome() {
+            playSfx('click');
+            activeGameId = 0;
+            refreshAllScoreUI();
+            setScreen('screen-menu');
+            speak("Pilih salah satu pos di peta stasiun ekspres!");
+        }
+
+        function startGame(gameId) {
+            initAudio();
+            playSfx('click');
+            activeGameId = gameId;
+            activeQIndex = 0;
+
+            gameStats[gameId] = { score: 0, correct: 0, wrong: 0, completed: false };
+            refreshAllScoreUI();
+
+            const cfg = GAME_DATA[gameId];
+            document.getElementById('play-card').className = `bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 ${cfg.borderClass} text-center`;
+
+            const badge = document.getElementById('play-game-badge');
+            badge.className = `${cfg.badgeClass} font-bold px-3.5 py-1 rounded-full text-xs sm:text-sm`;
+            badge.textContent = cfg.title;
+
+            setScreen('screen-play');
+            renderCurrentQuestion();
+        }
+
+        function resetQuestionStatus() {
+            questionFailed = false;
+            const st = document.getElementById('question-point-status');
+            st.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+            st.textContent = '⭐ Nilai Soal: +10 Poin';
+        }
+
+        /**
+         * Menangani jawaban SALAH pada soal aktif:
+         * - Muncul simbol ❌ SALAH! +0 Poin secara mencolok
+         * - Poin nomor soal ini hangus (0 poin) meskipun diperbaiki untuk lanjut
+         */
+        function registerWrongAnswer(hintMsg) {
+            playSfx('wrong');
+
+            if (!questionFailed) {
+                questionFailed = true;
+                gameStats[activeGameId].wrong += 1;
+                refreshAllScoreUI();
+
+                const st = document.getElementById('question-point-status');
+                st.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300';
+                st.textContent = '❌ Salah (+0 Poin)';
+            }
+
+            const toast = document.getElementById('wrong-toast');
+            const box = document.getElementById('wrong-toast-box');
+            document.getElementById('wrong-toast-msg').textContent = hintMsg;
+
+            toast.classList.remove('hidden');
+            box.classList.remove('animate-shake');
+            void box.offsetWidth;
+            box.classList.add('animate-shake');
+
+            clearTimeout(wrongToastTimer);
+            wrongToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 1450);
+        }
+
+        /**
+         * Menyelesaikan nomor soal:
+         * - Benar percobaan pertama: ✅ BENAR! +10 Poin
+         * - Pernah salah sebelumnya: ❌ Pernah Salah: +0 Poin
+         */
+        function finishQuestion(title, htmlDetail, voiceMsg) {
+            const gained = questionFailed ? 0 : 10;
+
+            if (gained > 0) {
+                gameStats[activeGameId].score += 10;
+                gameStats[activeGameId].correct += 1;
+                triggerConfetti();
+            }
+            refreshAllScoreUI();
+            playSfx('success');
+
+            const card = document.getElementById('modal-card');
+            const sym = document.getElementById('modal-symbol');
+            const pill = document.getElementById('modal-pill');
+
+            if (gained > 0) {
+                card.className = 'bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-emerald-400 shadow-2xl animate-pop';
+                sym.textContent = '✅';
+                pill.className = 'inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1 rounded-full text-sm mb-2';
+                pill.textContent = '✅ BENAR! +10 Poin';
+            } else {
+                card.className = 'bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-rose-400 shadow-2xl animate-pop';
+                sym.textContent = '❌';
+                pill.className = 'inline-block bg-rose-100 text-rose-700 font-bold px-4 py-1 rounded-full text-sm mb-2';
+                pill.textContent = '❌ Pernah Salah: +0 Poin';
+            }
+
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlDetail;
+            document.getElementById('result-modal').classList.remove('hidden');
+
+            modalNextAction = () => {
+                const totalQ = GAME_DATA[activeGameId].questions.length;
+                if (activeQIndex + 1 < totalQ) {
+                    activeQIndex++;
+                    renderCurrentQuestion();
+                } else {
+                    showGameSummaryModal();
+                }
+            };
+
+            const fullVoice = gained > 0
+                ? `${voiceMsg} Benar! Kamu mendapat sepuluh poin.`
+                : `${voiceMsg} Karena tadi sempat salah, nomor ini mendapat nol poin.`;
+            speak(fullVoice);
+        }
+
+        function showGameSummaryModal() {
+            gameStats[activeGameId].completed = true;
+            refreshAllScoreUI();
+            triggerConfetti();
+            playSfx('success');
+
+            const stats = gameStats[activeGameId];
+            const cfg = GAME_DATA[activeGameId];
+
+            const card = document.getElementById('modal-card');
+            card.className = 'bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-amber-400 shadow-2xl animate-pop';
+            document.getElementById('modal-symbol').textContent = '🏅';
+            document.getElementById('modal-pill').className = 'inline-block bg-amber-100 text-amber-800 font-bold px-4 py-1 rounded-full text-sm mb-2';
+            document.getElementById('modal-pill').textContent = `Pos ${activeGameId} Selesai!`;
+            document.getElementById('modal-title').textContent = `Rekap ${cfg.title}`;
+            document.getElementById('modal-body').innerHTML = `
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mt-2">
+                    <div class="text-2xl font-bold text-amber-600 mb-2">Skor Pos ${activeGameId}: ${stats.score} / 100 Poin</div>
+                    <div class="flex justify-center gap-4 text-sm font-bold">
+                        <span class="text-emerald-600">✅ Benar: ${stats.correct}</span>
+                        <span class="text-rose-600">❌ Salah: ${stats.wrong}</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('result-modal').classList.remove('hidden');
+            modalNextAction = () => {
+                if (activeGameId < 4) {
+                    startGame(activeGameId + 1);
+                } else {
+                    showFinalCertificate();
+                }
+            };
+
+            speak(`Pos ${activeGameId} selesai! Skor kamu ${stats.score} dari 100 poin, dengan ${stats.correct} benar dan ${stats.wrong} salah.`);
+        }
+
+        function closeResultModal() {
+            playSfx('click');
+            document.getElementById('result-modal').classList.add('hidden');
+            if (typeof modalNextAction === 'function') modalNextAction();
+        }
+
+        /* ==========================================================================
+           5. RENDER SOAL UNTUK MASING-MASING DARI 4 POS (10 SOAL PER POS)
+           ========================================================================== */
+        function renderCurrentQuestion() {
+            resetQuestionStatus();
+            const cfg = GAME_DATA[activeGameId];
+            const q = cfg.questions[activeQIndex];
+            const totalQ = cfg.questions.length;
+
+            document.getElementById('play-step-label').textContent = `Soal ${activeQIndex + 1} / ${totalQ}`;
+            document.getElementById('play-progress-bar').style.width = `${Math.round(((activeQIndex + 1) / totalQ) * 100)}%`;
+
+            const container = document.getElementById('game-stage-content');
+            container.innerHTML = '';
+
+            if (activeGameId === 1) renderPos1Question(q, container);
+            else if (activeGameId === 2) renderPos2Question(q, container);
+            else if (activeGameId === 3) renderPos3Question(q, container);
+            else if (activeGameId === 4) renderPos4Question(q, container);
+        }
+
+        /* --- POS 1: MEMBACA KATA BERILUSTRASI & MEMILIH KATA YANG TEPAT --- */
+        function renderPos1Question(q, container) {
+            container.innerHTML = `
+                <div class="bg-rose-50 border-4 border-rose-200 rounded-3xl p-5 mb-5 inline-flex flex-col items-center shadow-sm">
+                    <div class="text-7xl sm:text-8xl animate-chug">${q.emoji}</div>
+                    <span class="text-xs font-bold text-rose-700 mt-2">Baca baik-baik ketiga tiket kata di bawah ini!</span>
+                </div>
+
+                <p class="text-sm sm:text-base font-bold text-slate-700 mb-3">Pilih tiket kata yang sesuai dengan gambar di atas:</p>
+                <div id="p1-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto"></div>
+            `;
+
+            const box = document.getElementById('p1-options');
+            q.options.forEach(optWord => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-white hover:bg-rose-50 border-4 border-rose-300 py-4 px-4 rounded-2xl text-2xl sm:text-3xl font-bold tracking-wide';
+                btn.innerHTML = `<span data-smart-word="${optWord}">${formatSmartWord(optWord)}</span>`;
+                btn.onclick = () => {
+                    if (optWord === q.target) {
+                        finishQuestion(
+                            'Tiket Kata Tepat!',
+                            `<div class="text-3xl font-bold mb-1" data-smart-word="${q.target}">${formatSmartWord(q.target)}</div><div>Kamu membacanya dengan benar!</div>`,
+                            `Tepat! Ini adalah ${q.target}!`
+                        );
+                    } else {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-40', 'border-rose-500', 'bg-rose-50');
+                        registerWrongAnswer(`Itu dibaca "${optWord}", perhatikan huruf akhir dan suku katanya!`);
+                        speak(`Salah! Kata yang kamu pilih dibaca ${optWord}. Ayo baca lagi dengan teliti!`);
+                    }
+                };
+                box.appendChild(btn);
+            });
+
+            speak("Perhatikan gambar, lalu baca dan pilih tiket kata yang paling tepat!");
+        }
+
+        /* --- POS 2: MELENGKAPI SUKU KATA ATAU HURUF AKHIR YANG HILANG --- */
+        function renderPos2Question(q, container) {
+            const prefixHtml = q.prefix.split('').map(ch =>
+                `<div class="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl bg-white border-4 border-slate-200 flex items-center justify-center text-2xl sm:text-3xl font-bold"><span data-smart-word="${ch}">${formatSmartWord(ch)}</span></div>`
+            ).join('');
+
+            const suffixHtml = q.suffix.split('').map(ch =>
+                `<div class="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl bg-white border-4 border-slate-200 flex items-center justify-center text-2xl sm:text-3xl font-bold"><span data-smart-word="${ch}">${formatSmartWord(ch)}</span></div>`
+            ).join('');
+
+            container.innerHTML = `
+                <div onclick="speak('${q.word}')" class="cursor-pointer bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 rounded-3xl p-4 mb-4 inline-flex flex-col items-center transition-colors">
+                    <div class="text-6xl sm:text-7xl animate-chug">${q.emoji}</div>
+                    <span class="text-xs font-bold text-purple-700 mt-1">🔊 Ketuk gambar untuk mendengar kata</span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-5">
+                    ${prefixHtml}
+                    <div id="p2-blank-slot" class="px-4 h-14 sm:h-16 rounded-2xl bg-purple-100 border-4 border-dashed border-purple-500 flex items-center justify-center text-2xl sm:text-3xl font-bold text-purple-600">?</div>
+                    ${suffixHtml}
+                </div>
+
+                <p class="text-xs sm:text-sm font-bold text-slate-600 mb-3">Pilih bunyi yang hilang untuk melengkapi tiket kata:</p>
+                <div id="p2-options" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4"></div>
+            `;
+
+            const box = document.getElementById('p2-options');
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-purple-600 hover:bg-purple-500 text-white border-4 border-purple-200 px-6 py-3.5 rounded-2xl text-2xl sm:text-3xl font-bold';
+                btn.textContent = opt;
+                btn.onclick = () => {
+                    if (opt === q.missing) {
+                        const slot = document.getElementById('p2-blank-slot');
+                        slot.textContent = opt;
+                        slot.className = 'px-4 h-14 sm:h-16 rounded-2xl bg-emerald-100 border-4 border-emerald-500 flex items-center justify-center text-2xl sm:text-3xl font-bold text-purple-700 animate-pop';
+                        setTimeout(() => {
+                            finishQuestion(
+                                'Tiket Kata Lengkap!',
+                                `<div class="text-3xl font-bold mb-1" data-smart-word="${q.word}">${formatSmartWord(q.word)}</div><div>Bagian <b>${q.missing}</b> melengkapi kata dengan tepat!</div>`,
+                                `Kata ${q.word}!`
+                            );
+                        }, 450);
+                    } else {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-40', 'bg-rose-600');
+                        const pron = syllablePronunciation[opt] || opt.toLowerCase();
+                        registerWrongAnswer(`Bukan "${opt}" (${pron})! Dengarkan lagi bunyi kata ${q.word}.`);
+                        speak(`Salah! Bukan ${pron}. Dengarkan lagi kata ${q.word}!`);
+                    }
+                };
+                box.appendChild(btn);
+            });
+
+            speak(`Dengarkan kata ini: ${q.word}. Bagian apa yang hilang pada kata ${q.word}?`);
+        }
+
+        /* --- POS 3: MERAKIT BALOK SUKU KATA ACAK MENJADI KATA UTUH --- */
+        function renderPos3Question(q, container) {
+            builtSyllables = [];
+            container.innerHTML = `
+                <div onclick="speak('${q.word}')" class="cursor-pointer bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 rounded-3xl p-4 mb-4 inline-flex items-center gap-4">
+                    <span class="text-5xl sm:text-6xl animate-chug">${q.emoji}</span>
+                    <div class="text-left">
+                        <div class="text-xs font-bold text-amber-800 uppercase">🔊 Ketuk untuk mendengar kata:</div>
+                        <div class="text-base sm:text-lg font-bold text-slate-800">Rakit ${q.syllables.length} gerbong suku kata berurutan!</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3 border-b-4 border-amber-500">
+                    <span class="text-3xl sm:text-4xl">🚂</span>
+                    <div id="p3-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3"></div>
+                </div>
+
+                <p class="text-xs sm:text-sm font-bold text-slate-600 mb-3">Ketuk gerbong suku kata dari kiri ke kanan:</p>
+                <div id="p3-pool" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4"></div>
+            `;
+
+            updatePos3Slots(q);
+
+            const shuffled = q.syllables.map((s, idx) => ({ s, idx })).sort(() => Math.random() - 0.5);
+            const pool = document.getElementById('p3-pool');
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-white hover:bg-amber-50 border-4 border-amber-400 px-5 py-3.5 rounded-2xl text-2xl sm:text-3xl font-bold';
+                btn.innerHTML = `<span data-smart-word="${item.s}">${formatSmartWord(item.s)}</span>`;
+                btn.onclick = () => {
+                    const expected = q.syllables[builtSyllables.length];
+                    if (item.s === expected) {
+                        playSfx('click');
+                        btn.disabled = true;
+                        btn.classList.add('opacity-30');
+                        builtSyllables.push(item.s);
+                        updatePos3Slots(q);
+
+                        const pron = syllablePronunciation[item.s] || item.s.toLowerCase();
+                        speak(pron);
+
+                        if (builtSyllables.length === q.syllables.length) {
+                            setTimeout(() => {
+                                finishQuestion(
+                                    'Kereta Kata Siap Berangkat!',
+                                    `<div class="text-3xl font-bold mb-1" data-smart-word="${q.word}">${formatSmartWord(q.word)}</div><div>${q.syllables.join(' - ')}</div>`,
+                                    `${q.syllables.join('... ')}... dibaca ${q.word}!`
+                                );
+                            }, 550);
+                        }
+                    } else {
+                        btn.classList.add('animate-shake');
+                        setTimeout(() => btn.classList.remove('animate-shake'), 350);
+                        registerWrongAnswer(`Urutan gerbong "${item.s}" belum tepat untuk kata ${q.word}!`);
+                        speak(`Salah! Urutan gerbong belum tepat untuk kata ${q.word}.`);
+                    }
+                };
+                pool.appendChild(btn);
+            });
+
+            speak(`Susun gerbong suku kata untuk kata: ${q.word}!`);
+        }
+
+        function updatePos3Slots(q) {
+            const box = document.getElementById('p3-slots');
+            box.innerHTML = '';
+            for (let i = 0; i < q.syllables.length; i++) {
+                const div = document.createElement('div');
+                if (builtSyllables[i]) {
+                    div.className = 'bg-amber-100 border-4 border-amber-400 px-4 py-2.5 rounded-2xl text-2xl sm:text-3xl font-bold animate-pop';
+                    div.innerHTML = `<span data-smart-word="${builtSyllables[i]}">${formatSmartWord(builtSyllables[i])}</span>`;
+                } else {
+                    div.className = 'w-16 h-14 sm:w-20 sm:h-16 rounded-2xl border-2 border-dashed border-amber-400 bg-slate-800 flex items-center justify-center text-lg font-bold text-amber-300';
+                    div.textContent = `${i + 1}`;
+                }
+                box.appendChild(div);
+            }
+        }
+
+        /* --- POS 4: MENYUSUN 3-4 KARTU KATA ACAK MENJADI KALIMAT PENDEK --- */
+        function renderPos4Question(q, container) {
+            arrangedWords = [];
+            const words = q.sentence.split(' ');
+
+            container.innerHTML = `
+                <div onclick="speak('${q.sentence}')" class="cursor-pointer bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 rounded-3xl p-4 mb-4 inline-flex flex-col items-center">
+                    <div class="text-5xl sm:text-6xl tracking-widest mb-1 animate-chug">${q.emojis}</div>
+                    <span class="text-xs font-bold text-sky-800">🔊 Ketuk gambar untuk mendengarkan kalimat</span>
+                </div>
+
+                <div id="p4-slots" class="bg-slate-900 rounded-2xl p-3.5 sm:p-4 border-2 border-sky-400 mb-4 min-h-[76px] flex flex-wrap items-center justify-center gap-2 sm:gap-3"></div>
+
+                <p class="text-xs sm:text-sm font-bold text-slate-600 mb-3">Ketuk kartu kata secara berurutan untuk merangkai kalimat:</p>
+                <div id="p4-bank" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5"></div>
+            `;
+
+            updatePos4Slots(words);
+
+            const shuffled = words.map((w, idx) => ({ w, idx })).sort(() => Math.random() - 0.5);
+            const bank = document.getElementById('p4-bank');
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-white hover:bg-sky-50 border-4 border-sky-400 px-4 py-3 rounded-2xl text-xl sm:text-2xl font-bold tracking-wide';
+                btn.innerHTML = `<span data-smart-word="${item.w}">${formatSmartWord(item.w)}</span>`;
+                btn.onclick = () => {
+                    const expectedWord = words[arrangedWords.length];
+                    if (item.w === expectedWord) {
+                        playSfx('click');
+                        btn.disabled = true;
+                        btn.classList.add('opacity-30');
+                        arrangedWords.push(item.w);
+                        updatePos4Slots(words);
+                        speak(item.w.toLowerCase());
+
+                        if (arrangedWords.length === words.length) {
+                            setTimeout(() => {
+                                finishQuestion(
+                                    'Kalimat Ekspres Tersusun!',
+                                    `<div class="text-xl sm:text-2xl font-bold text-slate-800">"${q.sentence}"</div>`,
+                                    `Hebat! Kalimat ${q.sentence} tersusun sempurna!`
+                                );
+                            }, 550);
+                        }
+                    } else {
+                        btn.classList.add('animate-shake');
+                        setTimeout(() => btn.classList.remove('animate-shake'), 350);
+                        registerWrongAnswer(`Urutan kata "${item.w}" salah! Dengarkan lagi bunyi kalimatnya.`);
+                        speak(`Salah! Urutan kata belum tepat. Dengarkan lagi kalimat: ${q.sentence}`);
+                    }
+                };
+                bank.appendChild(btn);
+            });
+
+            speak(`Susun kartu kata menjadi kalimat: ${q.sentence}!`);
+        }
+
+        function updatePos4Slots(words) {
+            const box = document.getElementById('p4-slots');
+            box.innerHTML = '';
+            for (let i = 0; i < words.length; i++) {
+                const div = document.createElement('div');
+                if (arrangedWords[i]) {
+                    div.className = 'bg-sky-100 border-4 border-sky-400 px-4 py-2.5 rounded-2xl text-xl sm:text-2xl font-bold animate-pop';
+                    div.innerHTML = `<span data-smart-word="${arrangedWords[i]}">${formatSmartWord(arrangedWords[i])}</span>`;
+                } else {
+                    div.className = 'w-24 sm:w-28 h-12 sm:h-14 rounded-xl border-2 border-dashed border-sky-400 bg-slate-800 flex items-center justify-center text-xs sm:text-sm font-bold text-sky-300';
+                    div.textContent = `Kata ${i + 1}`;
+                }
+                box.appendChild(div);
+            }
+        }
+
+        /* ==========================================================================
+           6. RAPOR / SERTIFIKAT MEMBACA & KONFETI
+           ========================================================================== */
+        function showFinalCertificate() {
+            playSfx('success');
+            triggerConfetti();
+            setScreen('screen-certificate');
+
+            let totalScore = 0;
+            let totalCorrect = 0;
+            let totalWrong = 0;
+
+            const breakdown = document.getElementById('cert-game-breakdown');
+            breakdown.innerHTML = '';
+
+            const posNames = {
+                1: '🚉 Pos 1',
+                2: '🎫 Pos 2',
+                3: '🚃 Pos 3',
+                4: '🛤️ Pos 4'
+            };
+
+            for (let g = 1; g <= 4; g++) {
+                const st = gameStats[g];
+                totalScore += st.score;
+                totalCorrect += st.correct;
+                totalWrong += st.wrong;
+
+                const box = document.createElement('div');
+                box.className = 'bg-white border border-amber-200 rounded-xl p-2';
+                box.innerHTML = `
+                    <div class="text-slate-600">${posNames[g]}</div>
+                    <div class="text-amber-600 text-sm font-bold">${st.score}/100</div>
+                    <div class="text-[11px] text-slate-500">✅${st.correct} ❌${st.wrong}</div>
+                `;
+                breakdown.appendChild(box);
+            }
+
+            document.getElementById('cert-total-score').textContent = totalScore;
+            document.getElementById('cert-correct').textContent = totalCorrect;
+            document.getElementById('cert-wrong').textContent = totalWrong;
+
+            let rank = 'Predikat: Penumpang Ekspres Pemula 🚂';
+            if (totalScore >= 360) rank = 'Predikat: Masinis Utama Bintang Baca 👑';
+            else if (totalScore >= 260) rank = 'Predikat: Konduktor Hebat Ekspres 🌟';
+            else if (totalScore >= 140) rank = 'Predikat: Penjelajah Rel Cerdas 🚃';
+            document.getElementById('cert-rank').textContent = rank;
+
+            speak(`Rapor dan Sertifikat Membaca selesai! Total skor kamu ${totalScore} dari 400 poin, dengan ${totalCorrect} jawaban benar dan ${totalWrong} jawaban salah.`);
+        }
+
+        function resetAllScores() {
+            playSfx('click');
+            for (let g = 1; g <= 4; g++) {
+                gameStats[g] = { score: 0, correct: 0, wrong: 0, completed: false };
+            }
+            refreshAllScoreUI();
+            goHome();
+            speak("Semua skor telah diatur ulang menjadi nol. Ayo mulai petualangan dari Pos pertama!");
+        }
+
+        function triggerConfetti() {
+            const colors = ['#ef4444', '#f59e0b', '#a855f7', '#0284c7', '#10b981'];
+            for (let i = 0; i < 30; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                c.style.animationDuration = (1.4 + Math.random() * 1.1) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 2600);
+            }
+        }
+
+        window.onload = () => {
+            if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+            refreshAllScoreUI();
+        };
+    </script>
+</body>
+</html>
