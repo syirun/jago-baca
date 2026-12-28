@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Misi Antariksa Kata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(ellipse at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Bintang Kosmik Berkelip */
+        .star-bg {
+            position: fixed;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: twinkle var(--dur, 3s) ease-in-out infinite;
+            opacity: 0.7;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.25; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.25); }
+        }
+
+        /* Animasi Melayang Roket & Planet */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .animate-float { animation: float 3.5s ease-in-out infinite; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            75% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.5); }
+            50% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
+        }
+        .digraph-glow { animation: pulseGlow 2s infinite; }
+
+        /* Tombol 3D Antariksa */
+        .btn-3d {
+            transition: all 0.12s ease;
+            box-shadow: 0 5px 0 rgba(2, 6, 23, 0.35);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(2, 6, 23, 0.35);
+        }
+
+        /* Kode Warna Literasi Pintar */
+        .lit-vowel { color: #e11d48; }       /* Vokal Merah Terang */
+        .lit-consonant { color: #2563eb; }   /* Konsonan Biru Cerah */
+        .lit-digraph {
+            color: #7c3aed;                  /* Digraf Ungu Emas Berbingkai */
+            background: linear-gradient(135deg, #f3e8ff 0%, #fef3c7 100%);
+            border: 2px solid #c084fc;
+            border-radius: 0.5rem;
+            padding: 0 0.3rem;
+            display: inline-block;
+            line-height: 1.1;
+        }
+
+        /* Kanvas Hologram Menulis */
+        #writing-canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Konfeti Bintang Jatuh */
+        .confetti-piece {
+            position: fixed;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 100;
+            animation: confettiFall 2.3s linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between text-slate-800">
+
+    <!-- Latar Belakang Planet & Bintang -->
+    <div id="starfield" class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute top-14 right-6 text-5xl sm:text-6xl opacity-80 animate-float">🪐</div>
+        <div class="absolute bottom-14 left-4 text-4xl sm:text-5xl opacity-75 animate-float" style="animation-delay: 1.2s;">🛸</div>
+        <div class="absolute bottom-8 right-6 text-5xl opacity-70 animate-float" style="animation-delay: 2s;">🌕</div>
+    </div>
+
+    <!-- ======================================================================
+         HEADER NAVIGASI, PAPAN SKOR KETAT & KONTROL SUARA
+         ====================================================================== -->
+    <header class="relative z-20 w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- Tombol Peta Galaksi & Judul -->
+        <div class="flex items-center gap-2">
+            <button id="btn-home" onclick="goHome()" class="hidden btn-3d bg-indigo-900/90 hover:bg-indigo-800 text-cyan-200 font-bold px-3.5 py-2.5 rounded-2xl border-2 border-cyan-400/50 flex items-center gap-1.5 text-sm sm:text-base">
+                <span>🌌</span>
+                <span class="hidden sm:inline">Peta Galaksi</span>
+            </button>
+
+            <div class="flex items-center gap-2 bg-indigo-950/90 px-3.5 py-2 rounded-2xl shadow-md border-2 border-indigo-400/40">
+                <span class="text-2xl">🚀</span>
+                <h1 class="text-base sm:text-xl font-bold text-cyan-300 tracking-wide leading-tight">
+                    Misi Antariksa Kata
+                </h1>
+            </div>
+        </div>
+
+        <!-- Papan Skor (Benar/Salah/Poin) & Kontrol Suara -->
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Indikator Skor Utama & Benar/Salah -->
+            <div class="bg-slate-900/95 px-3 py-1.5 rounded-2xl border-2 border-amber-400/70 shadow-md flex items-center gap-2.5 text-white">
+                <div class="flex items-center gap-1" title="Total Skor">
+                    <span class="text-lg sm:text-xl">🏆</span>
+                    <span class="text-xs sm:text-sm text-amber-200 font-semibold">Skor:</span>
+                    <span id="score-value" class="text-lg sm:text-xl font-bold text-amber-400">0</span>
+                </div>
+                <span class="text-slate-600">|</span>
+                <div class="flex items-center gap-1 text-emerald-400 font-bold text-sm sm:text-base" title="Jawaban Benar">
+                    <span>✅</span>
+                    <span id="correct-count">0</span>
+                </div>
+                <div class="flex items-center gap-1 text-rose-400 font-bold text-sm sm:text-base" title="Jawaban Salah">
+                    <span>❌</span>
+                    <span id="wrong-count">0</span>
+                </div>
+            </div>
+
+            <!-- Toggle Kecepatan Suara -->
+            <button id="btn-speed" onclick="toggleSpeechSpeed()" title="Ubah Kecepatan Suara" class="btn-3d bg-indigo-900/90 hover:bg-indigo-800 text-cyan-200 font-bold px-3 py-2 rounded-2xl border-2 border-indigo-400/50 flex items-center gap-1 text-xs sm:text-sm">
+                <span id="speed-icon">🐇</span>
+                <span id="speed-label" class="hidden md:inline">Normal</span>
+            </button>
+
+            <!-- Tombol Dengar Instruksi -->
+            <button onclick="repeatInstruction()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3.5 py-2 rounded-2xl border-2 border-amber-200 flex items-center gap-1.5 text-xs sm:text-sm">
+                <span>🔊</span>
+                <span>Dengar Suara</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         KONTEN UTAMA GAME
+         ====================================================================== -->
+    <main class="relative z-10 flex-grow w-full max-w-6xl mx-auto px-3 sm:px-5 py-2 flex flex-col items-center justify-center">
+
+        <!-- ==================================================================
+             LAYAR 0: PETA GALAKSI (5 PLANET MISI)
+             ================================================================== -->
+        <section id="screen-menu" class="w-full flex flex-col items-center animate-pop">
+            <!-- Banner Astronaut Pemandu & Aturan Skor -->
+            <div class="bg-slate-900/90 backdrop-blur-md rounded-3xl p-4 sm:p-5 mb-4 shadow-xl border-2 border-cyan-400/40 max-w-5xl w-full flex flex-col lg:flex-row items-center justify-between gap-4 text-white">
+                <div class="flex items-center gap-3.5 text-left">
+                    <div onclick="speak('Halo Kadet Antariksa! Jawab setiap soal dengan teliti ya. Jawaban benar langsung mendapat sepuluh poin!')" class="text-5xl sm:text-6xl animate-float cursor-pointer shrink-0">🧑‍🚀</div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-cyan-300">Selamat Datang, Kadet Antariksa!</h2>
+                        <p class="text-slate-300 text-xs sm:text-sm mt-0.5 leading-relaxed">
+                            Jawab benar pada percobaan pertama untuk meraih <span class="text-amber-300 font-bold">+10 Poin (✅)</span>. Jika salah <span class="text-rose-400 font-bold">(❌)</span>, poin soal tersebut hangus!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Legenda Kode Warna Literasi -->
+                <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-950/80 px-3.5 py-2.5 rounded-2xl border border-slate-700 shrink-0 text-xs sm:text-sm font-bold">
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40">Vokal (a,i,u,e,o)</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/40">Konsonan</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-purple-500/25 text-purple-200 border border-purple-400/50">Digraf (ng, ny, kh, sy)</span>
+                </div>
+            </div>
+
+            <!-- Grid 5 Planet Misi -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 w-full max-w-5xl">
+                <!-- Misi 1 -->
+                <button onclick="startMission(1)" class="btn-3d bg-gradient-to-br from-purple-700 to-indigo-900 hover:from-purple-600 hover:to-indigo-800 text-white p-4 rounded-3xl border-2 border-purple-300/60 text-left flex items-center gap-3.5 relative">
+                    <span id="badge-m1" class="hidden absolute top-3 right-3 bg-emerald-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">✅ Tuntas</span>
+                    <div class="bg-white/15 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">📡</div>
+                    <div>
+                        <span class="bg-purple-400/30 text-purple-200 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase">Planet 1</span>
+                        <h3 class="text-lg sm:text-xl font-bold mt-0.5">Radar Sinyal Kembar</h3>
+                        <p class="text-purple-200 text-xs">Rakit NG, NY, KH, SY &amp; Tebak Sinyal</p>
+                    </div>
+                </button>
+
+                <!-- Misi 2 -->
+                <button onclick="startMission(2)" class="btn-3d bg-gradient-to-br from-amber-600 to-orange-800 hover:from-amber-500 hover:to-orange-700 text-white p-4 rounded-3xl border-2 border-amber-300/60 text-left flex items-center gap-3.5 relative">
+                    <span id="badge-m2" class="hidden absolute top-3 right-3 bg-emerald-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">✅ Tuntas</span>
+                    <div class="bg-white/15 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🚀</div>
+                    <div>
+                        <span class="bg-amber-300/30 text-amber-100 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase">Planet 2</span>
+                        <h3 class="text-lg sm:text-xl font-bold mt-0.5">Rakit Roket Suku Kata</h3>
+                        <p class="text-amber-100 text-xs">Susun modul suku kata &amp; akhiran -ng/-k</p>
+                    </div>
+                </button>
+
+                <!-- Misi 3 -->
+                <button onclick="startMission(3)" class="btn-3d bg-gradient-to-br from-teal-600 to-emerald-900 hover:from-teal-500 hover:to-emerald-800 text-white p-4 rounded-3xl border-2 border-emerald-300/60 text-left flex items-center gap-3.5 relative">
+                    <span id="badge-m3" class="hidden absolute top-3 right-3 bg-emerald-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">✅ Tuntas</span>
+                    <div class="bg-white/15 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">☄️</div>
+                    <div>
+                        <span class="bg-emerald-300/30 text-emerald-100 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase">Planet 3</span>
+                        <h3 class="text-lg sm:text-xl font-bold mt-0.5">Kawah Kata Hilang</h3>
+                        <p class="text-emerald-100 text-xs">Lengkapi NG, NY, KH, SY yang hilang</p>
+                    </div>
+                </button>
+
+                <!-- Misi 4 -->
+                <button onclick="startMission(4)" class="btn-3d bg-gradient-to-br from-rose-600 to-pink-900 hover:from-rose-500 hover:to-pink-800 text-white p-4 rounded-3xl border-2 border-pink-300/60 text-left flex items-center gap-3.5 relative">
+                    <span id="badge-m4" class="hidden absolute top-3 right-3 bg-emerald-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">✅ Tuntas</span>
+                    <div class="bg-white/15 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🛸</div>
+                    <div>
+                        <span class="bg-pink-300/30 text-pink-100 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase">Planet 4</span>
+                        <h3 class="text-lg sm:text-xl font-bold mt-0.5">Papan Tulis Hologram</h3>
+                        <p class="text-pink-100 text-xs">Tulis jejak titik &amp; salin mandiri kata NG/NY</p>
+                    </div>
+                </button>
+
+                <!-- Misi 5 -->
+                <button onclick="startMission(5)" class="btn-3d bg-gradient-to-br from-sky-600 to-blue-900 hover:from-sky-500 hover:to-blue-800 text-white p-4 rounded-3xl border-2 border-cyan-300/60 text-left flex items-center gap-3.5 sm:col-span-2 lg:col-span-2 relative">
+                    <span id="badge-m5" class="hidden absolute top-3 right-3 bg-emerald-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded-full">✅ Tuntas</span>
+                    <div class="bg-white/15 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shrink-0">🛰️</div>
+                    <div>
+                        <span class="bg-cyan-300/30 text-cyan-100 text-[11px] font-bold px-2 py-0.5 rounded-full uppercase">Planet 5 • Misi Akhir</span>
+                        <h3 class="text-lg sm:text-xl font-bold mt-0.5">Susun Transmisi Kalimat</h3>
+                        <p class="text-sky-100 text-xs">Rangkai kartu kata acak menjadi kalimat lengkap sesuai gambar</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Tombol Lihat Sertifikat Kapten Antariksa -->
+            <div class="mt-4 flex flex-wrap justify-center gap-3">
+                <button onclick="openTrophyScreen()" class="btn-3d bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:brightness-105 text-slate-950 font-bold px-6 py-2.5 rounded-2xl border-2 border-white flex items-center gap-2 text-sm sm:text-base">
+                    <span>🎖️</span>
+                    <span>Sertifikat Kapten Antariksa (<span id="completed-missions-count">0</span>/5 Planet)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             MISI 1: RADAR SINYAL KEMBAR (LAB DIGRAF + KUIS SINYAL)
+             ================================================================== -->
+        <section id="screen-mission-1" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 border-purple-400 text-center relative">
+                <!-- Status Poin Soal Aktif -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="bg-purple-100 text-purple-900 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">📡 Planet 1: Radar Sinyal Kembar</span>
+                    <span id="m1-q-status" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">⭐ Nilai Soal: +10 Poin</span>
+                    <span id="m1-step-label" class="text-xs sm:text-sm font-bold text-slate-500">Sinyal 1 / 6</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+                    <div id="m1-progress-bar" class="bg-purple-600 h-full transition-all duration-300" style="width: 16%"></div>
+                </div>
+
+                <!-- SUB-MODE 1A: PERAKIT SINYAL DIGRAF -->
+                <div id="m1-lab-view">
+                    <p class="text-slate-700 font-bold text-base sm:text-lg mb-3">
+                        Gabungkan dua huruf konsonan menjadi satu sinyal kembar!
+                    </p>
+
+                    <div class="bg-gradient-to-b from-indigo-50 to-purple-50 border-2 border-purple-200 rounded-3xl p-4 mb-4">
+                        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                            <div id="m1-cap-1" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-blue-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-blue-600">?</div>
+                            <span class="text-2xl font-bold text-slate-400">+</span>
+                            <div id="m1-cap-2" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-blue-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-blue-600">?</div>
+                            <span class="text-2xl font-bold text-purple-600">➔</span>
+                            <div id="m1-digraph-result" class="w-24 h-16 sm:w-28 sm:h-20 rounded-2xl bg-purple-100 border-4 border-purple-300 flex items-center justify-center text-3xl sm:text-4xl font-bold text-purple-400">...</div>
+                            <span class="text-2xl font-bold text-slate-400">+</span>
+                            <div id="m1-vowel-result" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-rose-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-rose-600">?</div>
+                        </div>
+
+                        <!-- Hasil Suku Kata & Contoh -->
+                        <div id="m1-syllable-output" class="hidden mt-4 pt-3 border-t-2 border-purple-200 flex flex-col sm:flex-row items-center justify-center gap-3 animate-pop">
+                            <div class="bg-purple-600 text-white px-5 py-2 rounded-2xl text-3xl sm:text-4xl font-bold shadow">
+                                <span id="m1-final-syllable">NGA</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border-2 border-purple-200">
+                                <span id="m1-example-emoji" class="text-3xl sm:text-4xl">🌺</span>
+                                <div class="text-left">
+                                    <div class="text-[11px] font-bold text-slate-400 uppercase">Contoh Kata:</div>
+                                    <div id="m1-example-word" class="text-xl sm:text-2xl font-bold"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="m1-step1-controls">
+                        <div class="text-xs sm:text-sm font-bold text-slate-500 mb-2">Ketuk kedua huruf biru untuk mengaktifkan radar:</div>
+                        <div id="m1-consonant-buttons" class="flex items-center justify-center gap-4"></div>
+                    </div>
+
+                    <div id="m1-step2-controls" class="hidden">
+                        <div class="text-xs sm:text-sm font-bold text-rose-600 mb-2">Pilih huruf vokal merah untuk memancarkan bunyi:</div>
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                            <button onclick="selectLabVowel('A')" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold">A</button>
+                            <button onclick="selectLabVowel('I')" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold">I</button>
+                            <button onclick="selectLabVowel('U')" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold">U</button>
+                            <button onclick="selectLabVowel('E')" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold">E</button>
+                            <button onclick="selectLabVowel('O')" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl font-bold">O</button>
+                        </div>
+                    </div>
+
+                    <div id="m1-next-container" class="hidden mt-4">
+                        <button onclick="advanceMission1()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-6 py-3 rounded-2xl text-lg">
+                            Lanjut Sinyal Berikutnya ➡️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-MODE 1B: KUIS TEBAK SINYAL AUDIO -->
+                <div id="m1-quiz-view" class="hidden">
+                    <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 mb-5">
+                        <button onclick="playM1QuizTargetSound()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-6 py-3 rounded-2xl text-lg sm:text-xl inline-flex items-center gap-2 mb-2">
+                            <span>🔊</span>
+                            <span>Putar Sinyal Suara</span>
+                        </button>
+                        <p class="text-slate-600 text-sm sm:text-base font-semibold">
+                            Pilih modul suku kata yang sesuai dengan bunyi sinyal!
+                        </p>
+                    </div>
+
+                    <div id="m1-quiz-options" class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 my-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             MISI 2: RAKIT ROKET SUKU KATA
+             ================================================================== -->
+        <section id="screen-mission-2" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 border-amber-400 text-center">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="bg-amber-100 text-amber-900 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">🚀 Planet 2: Rakit Roket Suku Kata</span>
+                    <span id="m2-q-status" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">⭐ Nilai Soal: +10 Poin</span>
+                    <span id="m2-step-label" class="text-xs sm:text-sm font-bold text-slate-500">Roket 1 / 6</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+                    <div id="m2-progress-bar" class="bg-amber-500 h-full transition-all duration-300" style="width: 16%"></div>
+                </div>
+
+                <!-- Target Objek & Audio -->
+                <div onclick="speakM2Word()" class="cursor-pointer bg-amber-50 hover:bg-amber-100 transition-colors border-2 border-amber-300 rounded-2xl p-3 mb-4 inline-flex items-center gap-4">
+                    <span id="m2-emoji" class="text-5xl sm:text-6xl animate-float">🌺</span>
+                    <div class="text-left">
+                        <div class="text-xs font-bold text-amber-700 uppercase">🔊 Ketuk untuk dengar kata:</div>
+                        <div id="m2-hint-text" class="text-lg sm:text-xl font-bold text-slate-800">Susun modul roket dari kiri ke kanan!</div>
+                    </div>
+                </div>
+
+                <!-- Landasan Peluncuran Roket (Slot Suku Kata) -->
+                <div class="bg-slate-900 rounded-2xl p-4 border-b-8 border-amber-500 mb-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                    <div class="text-4xl sm:text-5xl">🚀</div>
+                    <div id="m2-rocket-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3"></div>
+                </div>
+
+                <!-- Pilihan Modul Suku Kata -->
+                <div class="text-xs sm:text-sm font-bold text-slate-600 mb-2">Ketuk modul suku kata secara berurutan:</div>
+                <div id="m2-syllable-pool" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             MISI 3: KAWAH KATA HILANG (DETEKTIF METEOR DIGRAF)
+             ================================================================== -->
+        <section id="screen-mission-3" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 border-emerald-400 text-center">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="bg-emerald-100 text-emerald-900 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">☄️ Planet 3: Kawah Kata Hilang</span>
+                    <span id="m3-q-status" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">⭐ Nilai Soal: +10 Poin</span>
+                    <span id="m3-step-label" class="text-xs sm:text-sm font-bold text-slate-500">Kawah 1 / 6</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+                    <div id="m3-progress-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 16%"></div>
+                </div>
+
+                <!-- Objek Misteri -->
+                <div onclick="repeatInstruction()" class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 transition-colors border-2 border-emerald-300 rounded-3xl p-4 mb-4 inline-flex flex-col items-center">
+                    <div id="m3-emoji" class="text-6xl sm:text-7xl animate-float">🐢</div>
+                    <span class="text-xs font-bold text-emerald-700 mt-1">🔊 Ketuk untuk dengar kata</span>
+                </div>
+
+                <!-- Kotak Huruf Rumpang -->
+                <div id="m3-letter-boxes" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 mb-5"></div>
+
+                <!-- Pilihan Digraf -->
+                <div class="text-xs sm:text-sm font-bold text-slate-600 mb-3">Pilih batu meteor huruf kembar untuk menutup kawah kata:</div>
+                <div id="m3-digraph-choices" class="flex flex-wrap items-center justify-center gap-3 sm:gap-5"></div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             MISI 4: PAPAN TULIS HOLOGRAM (JEJAK TITIK & SALIN MANDIRI)
+             ================================================================== -->
+        <section id="screen-mission-4" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-5 w-full shadow-2xl border-4 border-pink-400 text-center">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="bg-pink-100 text-pink-900 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">🛸 Planet 4: Papan Tulis Hologram</span>
+
+                    <!-- Switcher 2 Mode Menulis -->
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold">
+                        <button id="btn-m4-mode1" onclick="setM4Mode('trace')" class="px-3 py-1.5 rounded-lg bg-pink-600 text-white transition-all">
+                            1. Jejak Titik
+                        </button>
+                        <button id="btn-m4-mode2" onclick="setM4Mode('copy')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                            2. Salin Mandiri
+                        </button>
+                    </div>
+
+                    <span id="m4-q-status" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">⭐ +10 Poin</span>
+                </div>
+
+                <!-- Contoh Kata -->
+                <div class="flex items-center justify-between gap-3 mb-2.5 bg-pink-50 py-2 px-4 rounded-2xl border border-pink-200">
+                    <div class="flex items-center gap-3">
+                        <span id="m4-emoji" class="text-4xl sm:text-5xl">🐢</span>
+                        <div class="text-left">
+                            <div id="m4-mode-desc" class="text-xs font-bold text-pink-700">Tebalkan garis putus-putus di papan hologram:</div>
+                            <div id="m4-model-word" class="text-2xl sm:text-3xl font-bold tracking-widest"></div>
+                        </div>
+                    </div>
+                    <span id="m4-step-label" class="text-xs sm:text-sm font-bold text-slate-500">Kata 1 / 5</span>
+                </div>
+
+                <!-- Kanvas Hologram -->
+                <div id="m4-canvas-box" class="relative w-full h-44 sm:h-52 bg-slate-900 rounded-2xl border-4 border-cyan-400 overflow-hidden shadow-inner mb-3">
+                    <canvas id="writing-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Kontrol Kuas & Penilaian -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500">Laser Tulis:</span>
+                        <button onclick="setPenColor('#c084fc')" class="w-8 h-8 rounded-full bg-purple-400 border-2 border-white shadow ring-2 ring-purple-300"></button>
+                        <button onclick="setPenColor('#38bdf8')" class="w-8 h-8 rounded-full bg-sky-400 border-2 border-white shadow ring-2 ring-sky-300"></button>
+                        <button onclick="setPenColor('#fb7185')" class="w-8 h-8 rounded-full bg-rose-400 border-2 border-white shadow ring-2 ring-rose-300"></button>
+                        <button onclick="setPenColor('#34d399')" class="w-8 h-8 rounded-full bg-emerald-400 border-2 border-white shadow ring-2 ring-emerald-300"></button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearWritingCanvas()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm sm:text-base">
+                            🧹 Hapus
+                        </button>
+                        <button onclick="validateWriting()" class="btn-3d bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-105 text-white font-bold px-5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5">
+                            <span>Selesai &amp; Nilai</span>
+                            <span>✨</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             MISI 5: SUSUN TRANSMISI KALIMAT
+             ================================================================== -->
+        <section id="screen-mission-5" class="hidden w-full max-w-4xl flex flex-col items-center">
+            <div class="bg-white/95 rounded-3xl p-4 sm:p-6 w-full shadow-2xl border-4 border-cyan-400 text-center">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="bg-cyan-100 text-cyan-900 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">🛰️ Planet 5: Susun Transmisi Kalimat</span>
+                    <span id="m5-q-status" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800">⭐ Nilai Soal: +10 Poin</span>
+                    <span id="m5-step-label" class="text-xs sm:text-sm font-bold text-slate-500">Transmisi 1 / 4</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mb-4">
+                    <div id="m5-progress-bar" class="bg-cyan-500 h-full transition-all duration-300" style="width: 25%"></div>
+                </div>
+
+                <!-- Ilustrasi Adegan -->
+                <div onclick="repeatInstruction()" class="cursor-pointer bg-gradient-to-r from-indigo-50 to-cyan-50 border-2 border-cyan-300 rounded-3xl p-4 mb-4 flex flex-col items-center">
+                    <div id="m5-scene-emojis" class="text-5xl sm:text-6xl tracking-widest mb-1 animate-float">🐱 💨 🦟</div>
+                    <span class="text-xs font-bold text-cyan-800">🔊 Ketuk layar untuk mendengar kalimat transmisi</span>
+                </div>
+
+                <!-- Area Slot Kalimat -->
+                <div class="bg-slate-900 rounded-2xl p-3 sm:p-4 border-2 border-cyan-400 mb-4 min-h-[76px] flex flex-wrap items-center justify-center gap-2 sm:gap-3" id="m5-sentence-slots"></div>
+
+                <!-- Bank Kartu Kata -->
+                <div class="text-xs sm:text-sm font-bold text-slate-600 mb-2">Ketuk kartu kata secara berurutan untuk menyusun kalimat:</div>
+                <div id="m5-word-bank" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 mb-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             LAYAR AKHIR: SERTIFIKAT & PIALA KAPTEN ANTARIKSA
+             ================================================================== -->
+        <section id="screen-trophy" class="hidden w-full max-w-2xl flex flex-col items-center animate-pop">
+            <div class="bg-slate-900/95 text-white rounded-3xl p-6 sm:p-8 w-full shadow-2xl border-4 border-amber-400 text-center">
+                <div class="text-7xl sm:text-8xl mb-2 animate-bounce">🏆</div>
+                <span id="trophy-rank-badge" class="bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-4 py-1 rounded-full uppercase">
+                    Predikat: Kadet Muda Antariksa
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-cyan-300 mt-2">Sertifikat Kapten Antariksa</h2>
+                <p class="text-slate-300 text-sm sm:text-base mt-1.5">
+                    Laporan misi membaca &amp; menulis gabungan huruf <b>NG, NY, KH, SY</b> dan penyusunan kalimat!
+                </p>
+
+                <!-- Kartu Rekap Skor, Benar (✅) dan Salah (❌) -->
+                <div class="bg-slate-950/90 border-2 border-indigo-500/50 rounded-2xl p-4 my-5">
+                    <div class="text-xs font-bold text-amber-300 uppercase">Total Skor Terkumpul</div>
+                    <div class="text-4xl sm:text-5xl font-bold text-amber-400 my-1">
+                        <span id="trophy-score">0</span> <span class="text-xl text-amber-200">Poin</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-800">
+                        <div class="bg-emerald-950/70 border border-emerald-500/40 rounded-xl p-2.5">
+                            <div class="text-2xl font-bold text-emerald-400">✅ <span id="trophy-correct">0</span></div>
+                            <div class="text-xs text-emerald-200 font-semibold">Jawaban Benar</div>
+                        </div>
+                        <div class="bg-rose-950/70 border border-rose-500/40 rounded-xl p-2.5">
+                            <div class="text-2xl font-bold text-rose-400">❌ <span id="trophy-wrong">0</span></div>
+                            <div class="text-xs text-rose-200 font-semibold">Jawaban Salah</div>
+                        </div>
+                    </div>
+
+                    <!-- Lencana Planet -->
+                    <div id="trophy-badges" class="flex flex-wrap justify-center gap-2 mt-4 text-xs font-bold"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="goHome()" class="btn-3d flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-105 text-white font-bold py-3.5 px-5 rounded-2xl text-base sm:text-lg">
+                        🌌 Ke Peta Galaksi
+                    </button>
+                    <button onclick="resetAllProgress()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold py-3.5 px-5 rounded-2xl border-2 border-amber-400/40 text-base sm:text-lg">
+                        🔄 Main Lagi (Reset Skor)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================================
+         OVERLAY NOTIFIKASI BENAR (✅) / SALAH (❌) INSTAN
+         ====================================================================== -->
+    <div id="toast-overlay" class="hidden fixed inset-0 z-40 pointer-events-none flex items-center justify-center p-4">
+        <div id="toast-box" class="bg-slate-950/95 border-4 border-rose-500 text-white rounded-3xl px-7 py-5 text-center shadow-2xl max-w-sm w-full animate-pop">
+            <div id="toast-symbol" class="text-6xl sm:text-7xl mb-1">❌</div>
+            <div id="toast-heading" class="text-xl sm:text-2xl font-bold text-rose-400">Salah! Poin Hangus (0 Poin)</div>
+            <p id="toast-sub" class="text-slate-200 text-sm mt-1">Coba pilih jawaban yang benar untuk lanjut!</p>
+        </div>
+    </div>
+
+    <!-- MODAL LANJUT SOAL (SAAT SOAL SELESAI) -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="fb-card" class="bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-emerald-400 shadow-2xl animate-pop">
+            <div id="fb-badge-symbol" class="text-6xl sm:text-7xl mb-2 animate-bounce">✅</div>
+            <div id="fb-points-pill" class="inline-block bg-emerald-100 text-emerald-800 font-bold px-3.5 py-1 rounded-full text-sm mb-2">
+                +10 Poin!
+            </div>
+            <h2 id="fb-title" class="text-2xl font-bold text-slate-800 mb-1">Tepat Sekali!</h2>
+            <p id="fb-message" class="text-slate-600 text-sm sm:text-base mb-5">Misi berhasil diselesaikan!</p>
+            <button onclick="closeFeedbackModal()" class="btn-3d w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white font-bold py-3.5 px-6 rounded-2xl text-lg">
+                Lanjut ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="relative z-10 text-center py-1.5 text-xs font-semibold text-indigo-200/80">
+        Misi Antariksa Kata • Vokal <span class="text-rose-400">Merah</span> • Konsonan <span class="text-sky-400">Biru</span> • Digraf <span class="text-purple-300">Ungu</span>
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           1. GENERATE BINTANG LATAR BELAKANG ANTARIKSA
+           ========================================================================== */
+        (function createStarfield() {
+            const container = document.getElementById('starfield');
+            for (let i = 0; i < 48; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-bg';
+                const size = (Math.random() * 3 + 1.5) + 'px';
+                star.style.width = size;
+                star.style.height = size;
+                star.style.top = (Math.random() * 100) + '%';
+                star.style.left = (Math.random() * 100) + '%';
+                star.style.setProperty('--dur', (2 + Math.random() * 3.5) + 's');
+                container.appendChild(star);
+            }
+        })();
+
+        /* ==========================================================================
+           2. HELPER KODE WARNA LITERASI (VOKAL MERAH, KONSONAN BIRU, DIGRAF UNGU)
+           ========================================================================== */
+        const DIGRAPHS = ['NG', 'NY', 'KH', 'SY'];
+        const VOWELS = ['A', 'I', 'U', 'E', 'O'];
+
+        function formatSmartWord(text) {
+            const upper = text.toUpperCase();
+            let html = '';
+            let i = 0;
+            while (i < upper.length) {
+                const twoChars = upper.slice(i, i + 2);
+                if (DIGRAPHS.includes(twoChars)) {
+                    html += `<span class="lit-digraph mx-0.5">${twoChars}</span>`;
+                    i += 2;
+                } else {
+                    const ch = upper[i];
+                    if (VOWELS.includes(ch)) {
+                        html += `<span class="lit-vowel">${ch}</span>`;
+                    } else if (/[A-Z]/.test(ch)) {
+                        html += `<span class="lit-consonant">${ch}</span>`;
+                    } else {
+                        html += `<span>${ch}</span>`;
+                    }
+                    i += 1;
+                }
+            }
+            return html;
+        }
+
+        /* ==========================================================================
+           3. SISTEM AUDIO (WEB AUDIO API & WEB SPEECH API id-ID)
+           ========================================================================== */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        let speechRateMode = 'normal';
+        let lastSpokenText = "Selamat datang di Misi Antariksa Kata! Pilih salah satu planet misi untuk mulai.";
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSfx(type) {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                if (type === 'click') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(860, now + 0.08);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'wrong') {
+                    // Suara buzzer rendah jelas untuk jawaban salah
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(135, now + 0.32);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
+                    osc.start(now);
+                    osc.stop(now + 0.34);
+                } else if (type === 'success') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((f, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(f, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.25);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.25);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function speak(text, customRate = null) {
+            lastSpokenText = text;
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            utter.rate = customRate !== null ? customRate : (speechRateMode === 'slow' ? 0.68 : 0.92);
+            utter.pitch = 1.06;
+
+            const voices = window.speechSynthesis.getVoices();
+            const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+            if (idVoice) utter.voice = idVoice;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function repeatInstruction() {
+            playSfx('click');
+            speak(lastSpokenText);
+        }
+
+        function toggleSpeechSpeed() {
+            playSfx('click');
+            const icon = document.getElementById('speed-icon');
+            const label = document.getElementById('speed-label');
+            if (speechRateMode === 'normal') {
+                speechRateMode = 'slow';
+                icon.textContent = '🐢';
+                label.textContent = 'Lambat';
+                speak("Mode suara lambat aktif.");
+            } else {
+                speechRateMode = 'normal';
+                icon.textContent = '🐇';
+                label.textContent = 'Normal';
+                speak("Mode suara normal aktif.");
+            }
+        }
+
+        const syllablePronunciation = {
+            'NGA': 'nga', 'NGI': 'ngi', 'NGU': 'ngu', 'NGE': 'nge', 'NGO': 'ngo',
+            'NYA': 'nya', 'NYI': 'nyi', 'NYU': 'nyu', 'NYE': 'nye', 'NYO': 'nyo',
+            'KHA': 'kha', 'KHI': 'khi', 'KHU': 'khu', 'KHE': 'khe', 'KHO': 'kho',
+            'SYA': 'sya', 'SYI': 'syi', 'SYU': 'syu', 'SYE': 'sye', 'SYO': 'syo'
+        };
+
+        /* ==========================================================================
+           4. SISTEM PENILAIAN KETAT (STRICT SCORING + SIMBOL ✅ / ❌)
+           ========================================================================== */
+        let totalScore = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let currentQuestionFailed = false; // True jika siswa sudah pernah salah pada soal aktif
+
+        let currentMission = 0;
+        const completedMissions = new Set();
+        let feedbackCallback = null;
+        let toastTimer = null;
+
+        function updateScoreboardUI() {
+            document.getElementById('score-value').textContent = totalScore;
+            document.getElementById('correct-count').textContent = correctAnswers;
+            document.getElementById('wrong-count').textContent = wrongAnswers;
+        }
+
+        function resetQuestionAttempt(statusBadgeId) {
+            currentQuestionFailed = false;
+            const badge = document.getElementById(statusBadgeId);
+            if (badge) {
+                badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800';
+                badge.textContent = '⭐ Nilai Soal: +10 Poin';
+            }
+        }
+
+        /**
+         * Dipanggil saat siswa melakukan kesalahan pada soal aktif:
+         * - Menampilkan simbol silang merah besar (❌)
+         * - Poin soal ini hangus (0 poin) meskipun nanti diperbaiki
+         * - Mencatat +1 pada hitungan Salah (❌) sekali per soal
+         */
+        function handleWrongAttempt(statusBadgeId, customHintMsg) {
+            playSfx('wrong');
+
+            if (!currentQuestionFailed) {
+                currentQuestionFailed = true;
+                wrongAnswers += 1;
+                updateScoreboardUI();
+
+                const badge = document.getElementById(statusBadgeId);
+                if (badge) {
+                    badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-rose-100 text-rose-700';
+                    badge.textContent = '❌ Soal Pernah Salah (0 Poin)';
+                }
+            }
+
+            // Tampilkan Overlay Silang Merah Besar (❌)
+            const overlay = document.getElementById('toast-overlay');
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-symbol').textContent = '❌';
+            document.getElementById('toast-heading').textContent = 'Salah! Tidak Tambah Poin';
+            document.getElementById('toast-sub').textContent = customHintMsg;
+
+            overlay.classList.remove('hidden');
+            box.classList.remove('animate-shake');
+            void box.offsetWidth; // trigger reflow animasi
+            box.classList.add('animate-shake');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 1550);
+        }
+
+        /**
+         * Dipanggil saat soal selesai dijawab benar:
+         * - Jika belum pernah salah pada soal ini: +10 Poin & +1 Benar (✅)
+         * - Jika sudah pernah salah: 0 Poin (poin hangus), tetap lanjut ke soal berikutnya
+         */
+        function completeQuestionAndShowModal(emoji, title, detailMsg, speechText, nextCb) {
+            const earned = currentQuestionFailed ? 0 : 10;
+            if (!currentQuestionFailed) {
+                totalScore += 10;
+                correctAnswers += 1;
+                updateScoreboardUI();
+                triggerConfetti();
+            }
+
+            playSfx('success');
+
+            const card = document.getElementById('fb-card');
+            const sym = document.getElementById('fb-badge-symbol');
+            const pill = document.getElementById('fb-points-pill');
+
+            if (earned > 0) {
+                card.className = 'bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-emerald-400 shadow-2xl animate-pop';
+                sym.textContent = '✅';
+                pill.className = 'inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1 rounded-full text-sm mb-2';
+                pill.textContent = '✅ Benar Pertama Kali: +10 Poin!';
+            } else {
+                card.className = 'bg-white rounded-3xl p-6 max-w-md w-full text-center border-4 border-amber-400 shadow-2xl animate-pop';
+                sym.textContent = emoji;
+                pill.className = 'inline-block bg-rose-100 text-rose-700 font-bold px-4 py-1 rounded-full text-sm mb-2';
+                pill.textContent = '❌ Pernah Salah Sebelumnya: +0 Poin';
+            }
+
+            document.getElementById('fb-title').textContent = title;
+            document.getElementById('fb-message').textContent = detailMsg;
+            document.getElementById('feedback-modal').classList.remove('hidden');
+            feedbackCallback = nextCb;
+
+            const finalSpeech = earned > 0
+                ? `${speechText} Kamu mendapat sepuluh poin!`
+                : `${speechText} Karena tadi sempat salah, soal ini tidak menambah poin. Ayo teliti di soal berikutnya!`;
+            speak(finalSpeech);
+        }
+
+        function closeFeedbackModal() {
+            playSfx('click');
+            document.getElementById('feedback-modal').classList.add('hidden');
+            if (typeof feedbackCallback === 'function') feedbackCallback();
+        }
+
+        function markMissionComplete(missionNum) {
+            completedMissions.add(missionNum);
+            const badge = document.getElementById(`badge-m${missionNum}`);
+            if (badge) badge.classList.remove('hidden');
+            document.getElementById('completed-missions-count').textContent = completedMissions.size;
+        }
+
+        function showScreen(id) {
+            ['screen-menu', 'screen-mission-1', 'screen-mission-2', 'screen-mission-3', 'screen-mission-4', 'screen-mission-5', 'screen-trophy']
+                .forEach(s => document.getElementById(s).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+
+            const btnHome = document.getElementById('btn-home');
+            if (id === 'screen-menu') btnHome.classList.add('hidden');
+            else btnHome.classList.remove('hidden');
+        }
+
+        function goHome() {
+            playSfx('click');
+            currentMission = 0;
+            showScreen('screen-menu');
+            speak("Pilih planet misi berikutnya di peta galaksi!");
+        }
+
+        function triggerConfetti() {
+            const palette = ['#38bdf8', '#c084fc', '#fbbf24', '#34d399', '#fb7185'];
+            for (let i = 0; i < 32; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-piece';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.backgroundColor = palette[Math.floor(Math.random() * palette.length)];
+                p.style.animationDuration = (1.4 + Math.random() * 1.2) + 's';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 2700);
+            }
+        }
+
+        function openTrophyScreen() {
+            playSfx('success');
+            triggerConfetti();
+            showScreen('screen-trophy');
+
+            document.getElementById('trophy-score').textContent = totalScore;
+            document.getElementById('trophy-correct').textContent = correctAnswers;
+            document.getElementById('trophy-wrong').textContent = wrongAnswers;
+
+            // Tentukan Predikat Kapten Antariksa berdasarkan skor
+            let rank = 'Predikat: Kadet Pemula Antariksa 🚀';
+            if (totalScore >= 220) rank = 'Predikat: Laksamana Agung Galaksi 🌟';
+            else if (totalScore >= 140) rank = 'Predikat: Kapten Utama Antariksa 🪐';
+            else if (totalScore >= 60) rank = 'Predikat: Pilot Roket Bintang 🛸';
+            document.getElementById('trophy-rank-badge').textContent = rank;
+
+            const names = {
+                1: '📡 Radar Sinyal',
+                2: '🚀 Roket Suku Kata',
+                3: '☄️ Kawah Kata',
+                4: '🛸 Papan Hologram',
+                5: '🛰️ Transmisi Kalimat'
+            };
+            const container = document.getElementById('trophy-badges');
+            container.innerHTML = '';
+            for (let m = 1; m <= 5; m++) {
+                const done = completedMissions.has(m);
+                const chip = document.createElement('span');
+                chip.className = done
+                    ? 'px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+                    : 'px-3 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+                chip.textContent = `${done ? '✅' : '🔒'} ${names[m]}`;
+                container.appendChild(chip);
+            }
+
+            speak(`Laporan misi selesai! Total skor kamu ${totalScore} poin, dengan ${correctAnswers} jawaban benar dan ${wrongAnswers} jawaban salah.`);
+        }
+
+        function resetAllProgress() {
+            playSfx('click');
+            totalScore = 0;
+            correctAnswers = 0;
+            wrongAnswers = 0;
+            completedMissions.clear();
+            updateScoreboardUI();
+            for (let m = 1; m <= 5; m++) {
+                const b = document.getElementById(`badge-m${m}`);
+                if (b) b.classList.add('hidden');
+            }
+            document.getElementById('completed-missions-count').textContent = '0';
+            goHome();
+            speak("Skor telah diatur ulang menjadi nol. Ayo mulai petualangan antariksa dari awal!");
+        }
+
+        function startMission(num) {
+            initAudio();
+            playSfx('click');
+            currentMission = num;
+            if (num === 1) initMission1();
+            if (num === 2) initMission2();
+            if (num === 3) initMission3();
+            if (num === 4) initMission4();
+            if (num === 5) initMission5();
+        }
+
+        /* ==========================================================================
+           5. MISI 1: RADAR SINYAL KEMBAR (4 LAB DIGRAF + 2 KUIS SINYAL)
+           ========================================================================== */
+        const m1Stages = [
+            {
+                type: 'lab', c1: 'N', c2: 'G', digraph: 'NG', soundDesc: 'En dan Ge menjadi... NGGG',
+                examples: {
+                    'A': { word: 'BUNGA', emoji: '🌺' },
+                    'I': { word: 'PELANGI', emoji: '🌈' },
+                    'U': { word: 'UNGU', emoji: '🍇' },
+                    'E': { word: 'MENGEPEL', emoji: '🧹' },
+                    'O': { word: 'NGOBROL', emoji: '🗣️' }
+                }
+            },
+            {
+                type: 'lab', c1: 'N', c2: 'Y', digraph: 'NY', soundDesc: 'En dan Ye menjadi... NYYY',
+                examples: {
+                    'A': { word: 'NYAMUK', emoji: '🦟' },
+                    'I': { word: 'NYANYI', emoji: '🎤' },
+                    'U': { word: 'PENYU', emoji: '🐢' },
+                    'E': { word: 'MONYET', emoji: '🐒' },
+                    'O': { word: 'NYONYA', emoji: '👩' }
+                }
+            },
+            { type: 'quiz', target: 'NYU', options: ['NGU', 'NYU', 'NU'] },
+            {
+                type: 'lab', c1: 'K', c2: 'H', digraph: 'KH', soundDesc: 'Ka dan Ha menjadi... KHHH',
+                examples: {
+                    'A': { word: 'KHAS', emoji: '🎁' },
+                    'I': { word: 'AKHIR', emoji: '🏁' },
+                    'U': { word: 'KHUSUS', emoji: '⭐' },
+                    'E': { word: 'KHEMAH', emoji: '⛺' },
+                    'O': { word: 'KHOTBAH', emoji: '🎙️' }
+                }
+            },
+            {
+                type: 'lab', c1: 'S', c2: 'Y', digraph: 'SY', soundDesc: 'Es dan Ye menjadi... SYYY',
+                examples: {
+                    'A': { word: 'SYARAT', emoji: '📜' },
+                    'I': { word: 'ASYIK', emoji: '😄' },
+                    'U': { word: 'SYUKUR', emoji: '🙏' },
+                    'E': { word: 'SYEKH', emoji: '👳' },
+                    'O': { word: 'SYOK', emoji: '😲' }
+                }
+            },
+            { type: 'quiz', target: 'NGI', options: ['NYI', 'NGI', 'SYI'] }
+        ];
+
+        let m1Idx = 0;
+        let m1ConsonantsAdded = 0;
+
+        function initMission1() {
+            showScreen('screen-mission-1');
+            m1Idx = 0;
+            loadMission1Stage();
+        }
+
+        function loadMission1Stage() {
+            const stage = m1Stages[m1Idx];
+            resetQuestionAttempt('m1-q-status');
+
+            const pct = Math.round(((m1Idx + 1) / m1Stages.length) * 100);
+            document.getElementById('m1-step-label').textContent = `Sinyal ${m1Idx + 1} / ${m1Stages.length}`;
+            document.getElementById('m1-progress-bar').style.width = `${pct}%`;
+
+            if (stage.type === 'lab') {
+                document.getElementById('m1-lab-view').classList.remove('hidden');
+                document.getElementById('m1-quiz-view').classList.add('hidden');
+                document.getElementById('m1-q-status').textContent = '⭐ Latihan Rakit: +10 Poin';
+
+                m1ConsonantsAdded = 0;
+                const cap1 = document.getElementById('m1-cap-1');
+                const cap2 = document.getElementById('m1-cap-2');
+                const digRes = document.getElementById('m1-digraph-result');
+                const vowRes = document.getElementById('m1-vowel-result');
+
+                cap1.textContent = '?';
+                cap1.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-blue-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-blue-600';
+                cap2.textContent = '?';
+                cap2.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-blue-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-blue-600';
+
+                digRes.textContent = '...';
+                digRes.className = 'w-24 h-16 sm:w-28 sm:h-20 rounded-2xl bg-purple-100 border-4 border-purple-300 flex items-center justify-center text-3xl sm:text-4xl font-bold text-purple-400';
+
+                vowRes.textContent = '?';
+                vowRes.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-4 border-dashed border-rose-400 flex items-center justify-center text-3xl sm:text-4xl font-bold text-rose-600';
+
+                document.getElementById('m1-syllable-output').classList.add('hidden');
+                document.getElementById('m1-step1-controls').classList.remove('hidden');
+                document.getElementById('m1-step2-controls').classList.add('hidden');
+                document.getElementById('m1-next-container').classList.add('hidden');
+
+                const btnBox = document.getElementById('m1-consonant-buttons');
+                btnBox.innerHTML = '';
+                [stage.c1, stage.c2].forEach((letter, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-3d bg-blue-600 hover:bg-blue-500 text-white w-20 h-20 rounded-2xl text-4xl font-bold border-4 border-blue-200';
+                    btn.textContent = letter;
+                    btn.onclick = () => addLabConsonant(letter, idx + 1, btn);
+                    btnBox.appendChild(btn);
+                });
+
+                speak(`Gabungkan huruf ${stage.c1} dan ${stage.c2} pada radar sinyal kembar!`);
+            } else {
+                document.getElementById('m1-lab-view').classList.add('hidden');
+                document.getElementById('m1-quiz-view').classList.remove('hidden');
+
+                const optContainer = document.getElementById('m1-quiz-options');
+                optContainer.innerHTML = '';
+                stage.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-3d bg-white hover:bg-purple-50 border-4 border-purple-300 px-7 py-5 rounded-3xl text-3xl sm:text-4xl font-bold tracking-wider';
+                    btn.innerHTML = formatSmartWord(opt);
+                    btn.onclick = () => checkM1QuizAnswer(opt, btn);
+                    optContainer.appendChild(btn);
+                });
+
+                setTimeout(() => playM1QuizTargetSound(), 250);
+            }
+        }
+
+        function addLabConsonant(letter, slotNum, btnEl) {
+            if (btnEl.disabled) return;
+            playSfx('click');
+            btnEl.disabled = true;
+            btnEl.classList.add('opacity-40');
+
+            const cap = document.getElementById(`m1-cap-${slotNum}`);
+            cap.textContent = letter;
+            cap.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-600 border-4 border-blue-800 flex items-center justify-center text-3xl sm:text-4xl font-bold text-white animate-pop';
+
+            m1ConsonantsAdded++;
+            if (m1ConsonantsAdded === 2) {
+                const stage = m1Stages[m1Idx];
+                setTimeout(() => {
+                    playSfx('success');
+                    const digRes = document.getElementById('m1-digraph-result');
+                    digRes.textContent = stage.digraph;
+                    digRes.className = 'w-24 h-16 sm:w-28 sm:h-20 rounded-2xl bg-purple-600 border-4 border-purple-800 flex items-center justify-center text-3xl sm:text-4xl font-bold text-white shadow-lg animate-pop digraph-glow';
+
+                    document.getElementById('m1-step1-controls').classList.add('hidden');
+                    document.getElementById('m1-step2-controls').classList.remove('hidden');
+                    speak(`${stage.soundDesc}! Sekarang pilih huruf vokal merah untuk membunyikannya!`);
+                }, 300);
+            }
+        }
+
+        let m1LabScored = false;
+        function selectLabVowel(vowel) {
+            playSfx('success');
+            const stage = m1Stages[m1Idx];
+            const syllable = stage.digraph + vowel;
+            const example = stage.examples[vowel];
+
+            const vowRes = document.getElementById('m1-vowel-result');
+            vowRes.textContent = vowel;
+            vowRes.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-rose-500 border-4 border-rose-700 flex items-center justify-center text-3xl sm:text-4xl font-bold text-white animate-pop';
+
+            document.getElementById('m1-final-syllable').textContent = syllable;
+            document.getElementById('m1-example-emoji').textContent = example.emoji;
+            document.getElementById('m1-example-word').innerHTML = formatSmartWord(example.word);
+            document.getElementById('m1-syllable-output').classList.remove('hidden');
+            document.getElementById('m1-next-container').classList.remove('hidden');
+
+            if (!m1LabScored) {
+                m1LabScored = true;
+                totalScore += 10;
+                correctAnswers += 1;
+                updateScoreboardUI();
+                triggerConfetti();
+            }
+
+            const pron = syllablePronunciation[syllable] || syllable.toLowerCase();
+            speak(`${stage.soundDesc}... ditambah ${vowel} menjadi... ${pron}! Contoh kata: ${example.word}!`);
+        }
+
+        function playM1QuizTargetSound() {
+            const stage = m1Stages[m1Idx];
+            const pron = syllablePronunciation[stage.target] || stage.target.toLowerCase();
+            speak(`Tangkap sinyal suara yang berbunyi... ${pron}! Sekali lagi... ${pron}!`);
+        }
+
+        function checkM1QuizAnswer(selected, btnEl) {
+            const stage = m1Stages[m1Idx];
+            if (selected === stage.target) {
+                const pron = syllablePronunciation[selected] || selected.toLowerCase();
+                completeQuestionAndShowModal(
+                    '📡',
+                    `Sinyal ${selected} Tertangkap!`,
+                    `Kamu berhasil mengenali bunyi suku kata ${selected}!`,
+                    `Tepat! Itu adalah sinyal ${pron}!`,
+                    () => advanceMission1()
+                );
+            } else {
+                btnEl.disabled = true;
+                btnEl.classList.add('opacity-40', 'border-rose-500');
+                const wrongPron = syllablePronunciation[selected] || selected.toLowerCase();
+                const targetPron = syllablePronunciation[stage.target] || stage.target.toLowerCase();
+                handleWrongAttempt('m1-q-status', `Itu berbunyi "${wrongPron}", bukan "${targetPron}"!`);
+                speak(`Salah! Itu berbunyi ${wrongPron}. Dengarkan lagi sinyal ${targetPron}!`);
+            }
+        }
+
+        function advanceMission1() {
+            m1LabScored = false;
+            m1Idx++;
+            if (m1Idx < m1Stages.length) {
+                loadMission1Stage();
+            } else {
+                markMissionComplete(1);
+                goHome();
+                speak("Selamat! Planet satu Radar Sinyal Kembar telah selesai!");
+            }
+        }
+
+        /* ==========================================================================
+           6. MISI 2: RAKIT ROKET SUKU KATA
+           ========================================================================== */
+        const m2Words = [
+            { word: 'BUNGA', syllables: ['BU', 'NGA'], emoji: '🌺' },
+            { word: 'PENYU', syllables: ['PE', 'NYU'], emoji: '🐢' },
+            { word: 'KUCING', syllables: ['KU', 'CING'], emoji: '🐱' },
+            { word: 'PELANGI', syllables: ['PE', 'LA', 'NGI'], emoji: '🌈' },
+            { word: 'MENYANYI', syllables: ['ME', 'NYA', 'NYI'], emoji: '🎤' },
+            { word: 'BINTANG', syllables: ['BIN', 'TANG'], emoji: '⭐' }
+        ];
+        let m2Idx = 0;
+        let m2Built = [];
+
+        function initMission2() {
+            showScreen('screen-mission-2');
+            m2Idx = 0;
+            loadMission2Word();
+        }
+
+        function speakM2Word() {
+            const item = m2Words[m2Idx];
+            speak(`Rakit roket untuk kata: ${item.word}!`);
+        }
+
+        function loadMission2Word() {
+            const item = m2Words[m2Idx];
+            m2Built = [];
+            resetQuestionAttempt('m2-q-status');
+
+            const pct = Math.round(((m2Idx + 1) / m2Words.length) * 100);
+            document.getElementById('m2-step-label').textContent = `Roket ${m2Idx + 1} / ${m2Words.length}`;
+            document.getElementById('m2-progress-bar').style.width = `${pct}%`;
+            document.getElementById('m2-emoji').textContent = item.emoji;
+            document.getElementById('m2-hint-text').textContent = `Susun ${item.syllables.length} modul suku kata!`;
+
+            renderM2Slots();
+
+            const shuffled = item.syllables.map((syl, i) => ({ syl, id: i })).sort(() => Math.random() - 0.5);
+            const pool = document.getElementById('m2-syllable-pool');
+            pool.innerHTML = '';
+
+            shuffled.forEach(obj => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-white hover:bg-amber-50 border-4 border-amber-400 px-5 py-3.5 rounded-2xl text-2xl sm:text-3xl font-bold tracking-wide';
+                btn.innerHTML = formatSmartWord(obj.syl);
+                btn.onclick = () => pickM2Syllable(obj, btn);
+                pool.appendChild(btn);
+            });
+
+            speakM2Word();
+        }
+
+        function renderM2Slots() {
+            const item = m2Words[m2Idx];
+            const slotsBox = document.getElementById('m2-rocket-slots');
+            slotsBox.innerHTML = '';
+
+            for (let i = 0; i < item.syllables.length; i++) {
+                const slot = document.createElement('div');
+                if (m2Built[i]) {
+                    slot.className = 'bg-amber-100 border-4 border-amber-500 px-4 py-3 rounded-2xl text-2xl sm:text-3xl font-bold shadow animate-pop';
+                    slot.innerHTML = formatSmartWord(m2Built[i]);
+                } else {
+                    slot.className = 'w-20 h-14 sm:w-24 sm:h-16 bg-slate-800 border-2 border-dashed border-amber-400 rounded-2xl flex items-center justify-center text-2xl font-bold text-amber-400';
+                    slot.textContent = '?';
+                }
+                slotsBox.appendChild(slot);
+            }
+        }
+
+        function pickM2Syllable(obj, btnEl) {
+            const item = m2Words[m2Idx];
+            const expectedSyl = item.syllables[m2Built.length];
+
+            if (obj.syl === expectedSyl) {
+                playSfx('click');
+                btnEl.disabled = true;
+                btnEl.classList.add('opacity-30');
+                m2Built.push(obj.syl);
+                renderM2Slots();
+
+                const pron = syllablePronunciation[obj.syl] || obj.syl.toLowerCase();
+                speak(pron);
+
+                if (m2Built.length === item.syllables.length) {
+                    setTimeout(() => {
+                        completeQuestionAndShowModal(
+                            item.emoji,
+                            `Roket ${item.word} Meluncur!`,
+                            `Susunan modul ${item.syllables.join(' - ')} membentuk kata ${item.word}!`,
+                            `Hebat! ${item.syllables.join('... ')}... dibaca ${item.word}!`,
+                            () => {
+                                m2Idx++;
+                                if (m2Idx < m2Words.length) loadMission2Word();
+                                else {
+                                    markMissionComplete(2);
+                                    goHome();
+                                    speak("Selamat! Planet dua Rakit Roket Suku Kata telah selesai!");
+                                }
+                            }
+                        );
+                    }, 650);
+                }
+            } else {
+                btnEl.classList.add('animate-shake');
+                setTimeout(() => btnEl.classList.remove('animate-shake'), 380);
+                handleWrongAttempt('m2-q-status', `Urutan modul "${obj.syl}" belum tepat untuk kata ${item.word}!`);
+                speak(`Salah! Urutan modul belum tepat. Dengarkan lagi kata ${item.word}!`);
+            }
+        }
+
+        /* ==========================================================================
+           7. MISI 3: KAWAH KATA HILANG (DETEKTIF METEOR DIGRAF)
+           ========================================================================== */
+        const m3Cases = [
+            { word: 'PENYU', prefix: 'PE', missing: 'NY', suffix: 'U', emoji: '🐢', options: ['NY', 'NG', 'SY'] },
+            { word: 'KUCING', prefix: 'KUCI', missing: 'NG', suffix: '', emoji: '🐱', options: ['NG', 'NY', 'KH'] },
+            { word: 'NYAMUK', prefix: '', missing: 'NY', suffix: 'AMUK', emoji: '🦟', options: ['NG', 'NY', 'KH'] },
+            { word: 'SINGA', prefix: 'SI', missing: 'NG', suffix: 'A', emoji: '🦁', options: ['NY', 'NG', 'SY'] },
+            { word: 'ASYIK', prefix: 'A', missing: 'SY', suffix: 'IK', emoji: '😄', options: ['KH', 'SY', 'NY'] },
+            { word: 'KHEMAH', prefix: '', missing: 'KH', suffix: 'EMAH', emoji: '⛺', options: ['KH', 'NG', 'SY'] }
+        ];
+        let m3Idx = 0;
+
+        function initMission3() {
+            showScreen('screen-mission-3');
+            m3Idx = 0;
+            loadMission3Case();
+        }
+
+        function loadMission3Case() {
+            const item = m3Cases[m3Idx];
+            resetQuestionAttempt('m3-q-status');
+
+            const pct = Math.round(((m3Idx + 1) / m3Cases.length) * 100);
+            document.getElementById('m3-step-label').textContent = `Kawah ${m3Idx + 1} / ${m3Cases.length}`;
+            document.getElementById('m3-progress-bar').style.width = `${pct}%`;
+            document.getElementById('m3-emoji').textContent = item.emoji;
+
+            const boxContainer = document.getElementById('m3-letter-boxes');
+            boxContainer.innerHTML = '';
+
+            item.prefix.split('').forEach(ch => boxContainer.appendChild(createM3LetterTile(ch)));
+
+            const blankTile = document.createElement('div');
+            blankTile.id = 'm3-blank-tile';
+            blankTile.className = 'px-4 h-16 sm:h-20 rounded-2xl border-4 border-dashed border-purple-500 bg-purple-50 flex items-center justify-center text-3xl sm:text-4xl font-bold text-purple-600';
+            blankTile.textContent = '_ _';
+            boxContainer.appendChild(blankTile);
+
+            item.suffix.split('').forEach(ch => boxContainer.appendChild(createM3LetterTile(ch)));
+
+            const choicesBox = document.getElementById('m3-digraph-choices');
+            choicesBox.innerHTML = '';
+            item.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-purple-600 hover:bg-purple-500 text-white border-4 border-purple-200 px-6 py-4 rounded-2xl text-3xl sm:text-4xl font-bold tracking-wider';
+                btn.textContent = opt;
+                btn.onclick = () => checkM3Choice(opt, btn);
+                choicesBox.appendChild(btn);
+            });
+
+            speak(`Kadet, dengarkan kata ini: ${item.word}. Gabungan huruf kembar apa yang hilang pada kata ${item.word}?`);
+        }
+
+        function createM3LetterTile(ch) {
+            const div = document.createElement('div');
+            const colorClass = VOWELS.includes(ch) ? 'text-rose-600 border-rose-200' : 'text-blue-600 border-blue-200';
+            div.className = `w-12 h-16 sm:w-14 sm:h-20 rounded-2xl border-4 ${colorClass} bg-white flex items-center justify-center text-3xl sm:text-4xl font-bold shadow-sm`;
+            div.textContent = ch;
+            return div;
+        }
+
+        function checkM3Choice(selected, btnEl) {
+            const item = m3Cases[m3Idx];
+            if (selected === item.missing) {
+                const blankTile = document.getElementById('m3-blank-tile');
+                blankTile.textContent = selected;
+                blankTile.className = 'px-4 h-16 sm:h-20 rounded-2xl border-4 border-purple-600 bg-purple-100 flex items-center justify-center text-3xl sm:text-4xl font-bold text-purple-700 animate-pop';
+
+                setTimeout(() => {
+                    completeQuestionAndShowModal(
+                        item.emoji,
+                        `Kata ${item.word} Lengkap!`,
+                        `Batu meteor ${item.missing} melengkapi kata ${item.word} dengan tepat!`,
+                        `Tepat sekali! Ini adalah kata ${item.word}!`,
+                        () => {
+                            m3Idx++;
+                            if (m3Idx < m3Cases.length) loadMission3Case();
+                            else {
+                                markMissionComplete(3);
+                                goHome();
+                                speak("Selamat! Planet tiga Kawah Kata Hilang telah selesai!");
+                            }
+                        }
+                    );
+                }, 550);
+            } else {
+                btnEl.disabled = true;
+                btnEl.classList.add('opacity-40', 'bg-rose-600');
+                handleWrongAttempt('m3-q-status', `Bukan "${selected}"! Dengarkan lagi bunyi kata ${item.word}.`);
+                speak(`Salah! Bukan ${selected}. Dengarkan lagi bunyi kata ${item.word}!`);
+            }
+        }
+
+        /* ==========================================================================
+           8. MISI 4: PAPAN TULIS HOLOGRAM (JEJAK TITIK & SALIN MANDIRI)
+           ========================================================================== */
+        const m4WordList = [
+            { word: 'BUNGA', emoji: '🌺' },
+            { word: 'PENYU', emoji: '🐢' },
+            { word: 'SINGA', emoji: '🦁' },
+            { word: 'NYANYI', emoji: '🎤' },
+            { word: 'KUCING', emoji: '🐱' }
+        ];
+        let m4Idx = 0;
+        let m4Mode = 'trace';
+        let wCanvas, wCtx;
+        let isWriting = false;
+        let penColor = '#c084fc';
+        let inkStrokes = 0;
+
+        function initMission4() {
+            showScreen('screen-mission-4');
+            m4Idx = 0;
+            setupWritingCanvas();
+            loadMission4Word();
+        }
+
+        function setM4Mode(mode) {
+            playSfx('click');
+            m4Mode = mode;
+            const b1 = document.getElementById('btn-m4-mode1');
+            const b2 = document.getElementById('btn-m4-mode2');
+            if (mode === 'trace') {
+                b1.className = 'px-3 py-1.5 rounded-lg bg-pink-600 text-white transition-all';
+                b2.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                document.getElementById('m4-mode-desc').textContent = 'Mode 1: Tebalkan garis putus-putus di papan hologram:';
+                speak("Mode Jejak Titik aktif.");
+            } else {
+                b2.className = 'px-3 py-1.5 rounded-lg bg-pink-600 text-white transition-all';
+                b1.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                document.getElementById('m4-mode-desc').textContent = 'Mode 2: Lihat contoh kata di atas, lalu salin mandiri di kotak bawah:';
+                speak("Mode Salin Mandiri aktif.");
+            }
+            clearWritingCanvas();
+        }
+
+        function setupWritingCanvas() {
+            wCanvas = document.getElementById('writing-canvas');
+            wCtx = wCanvas.getContext('2d');
+
+            wCanvas.onmousedown = startWriting;
+            wCanvas.onmousemove = moveWriting;
+            window.addEventListener('mouseup', stopWriting);
+
+            wCanvas.ontouchstart = (e) => {
+                e.preventDefault();
+                startWriting(e.touches[0]);
+            };
+            wCanvas.ontouchmove = (e) => {
+                e.preventDefault();
+                moveWriting(e.touches[0]);
+            };
+            wCanvas.ontouchend = stopWriting;
+        }
+
+        function resizeWritingCanvas() {
+            if (!wCanvas) return;
+            const box = document.getElementById('m4-canvas-box');
+            const rect = box.getBoundingClientRect();
+            wCanvas.width = rect.width || 640;
+            wCanvas.height = rect.height || 200;
+            renderWritingBackground();
+        }
+
+        window.addEventListener('resize', () => {
+            if (currentMission === 4) resizeWritingCanvas();
+        });
+
+        function loadMission4Word() {
+            const item = m4WordList[m4Idx];
+            inkStrokes = 0;
+            resetQuestionAttempt('m4-q-status');
+
+            document.getElementById('m4-step-label').textContent = `Kata ${m4Idx + 1} / ${m4WordList.length}`;
+            document.getElementById('m4-emoji').textContent = item.emoji;
+            document.getElementById('m4-model-word').innerHTML = formatSmartWord(item.word);
+
+            setTimeout(() => resizeWritingCanvas(), 40);
+            speak(`Tulis kata ${item.word} di papan tulis hologram!`);
+        }
+
+        function renderWritingBackground() {
+            if (!wCtx || !wCanvas) return;
+            const item = m4WordList[m4Idx];
+            wCtx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+
+            // Garis buku hologram
+            wCtx.save();
+            wCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            wCtx.lineWidth = 2;
+            wCtx.beginPath();
+            wCtx.moveTo(16, wCanvas.height * 0.22);
+            wCtx.lineTo(wCanvas.width - 16, wCanvas.height * 0.22);
+            wCtx.moveTo(16, wCanvas.height * 0.80);
+            wCtx.lineTo(wCanvas.width - 16, wCanvas.height * 0.80);
+            wCtx.stroke();
+
+            wCtx.setLineDash([8, 8]);
+            wCtx.beginPath();
+            wCtx.moveTo(16, wCanvas.height * 0.51);
+            wCtx.lineTo(wCanvas.width - 16, wCanvas.height * 0.51);
+            wCtx.stroke();
+            wCtx.restore();
+
+            if (m4Mode === 'trace') {
+                const chars = item.word.split('');
+                const fontSize = Math.min(wCanvas.width / (chars.length + 1.4), wCanvas.height * 0.62);
+                wCtx.font = `700 ${fontSize}px Fredoka, sans-serif`;
+                wCtx.textAlign = 'center';
+                wCtx.textBaseline = 'middle';
+
+                const stepX = wCanvas.width / (chars.length + 1);
+                chars.forEach((ch, idx) => {
+                    const x = stepX * (idx + 1);
+                    const y = wCanvas.height * 0.53;
+                    const prev = chars[idx - 1] || '';
+                    const next = chars[idx + 1] || '';
+                    const isPartOfDigraph = DIGRAPHS.includes(prev + ch) || DIGRAPHS.includes(ch + next);
+
+                    let strokeCol = '#38bdf8';
+                    let fillCol = 'rgba(56, 189, 248, 0.14)';
+                    if (isPartOfDigraph) {
+                        strokeCol = '#c084fc';
+                        fillCol = 'rgba(192, 132, 252, 0.18)';
+                    } else if (VOWELS.includes(ch)) {
+                        strokeCol = '#fb7185';
+                        fillCol = 'rgba(251, 113, 133, 0.15)';
+                    }
+
+                    wCtx.fillStyle = fillCol;
+                    wCtx.fillText(ch, x, y);
+
+                    wCtx.save();
+                    wCtx.setLineDash([6, 6]);
+                    wCtx.lineWidth = 3;
+                    wCtx.strokeStyle = strokeCol;
+                    wCtx.strokeText(ch, x, y);
+                    wCtx.restore();
+                });
+            }
+        }
+
+        function startWriting(e) {
+            isWriting = true;
+            const rect = wCanvas.getBoundingClientRect();
+            wCtx.beginPath();
+            wCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+            wCtx.lineCap = 'round';
+            wCtx.lineJoin = 'round';
+            wCtx.lineWidth = 11;
+            wCtx.strokeStyle = penColor;
+        }
+
+        function moveWriting(e) {
+            if (!isWriting) return;
+            const rect = wCanvas.getBoundingClientRect();
+            wCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            wCtx.stroke();
+            inkStrokes++;
+        }
+
+        function stopWriting() {
+            isWriting = false;
+        }
+
+        function setPenColor(col) {
+            playSfx('click');
+            penColor = col;
+        }
+
+        function clearWritingCanvas() {
+            playSfx('click');
+            inkStrokes = 0;
+            renderWritingBackground();
+        }
+
+        function validateWriting() {
+            const item = m4WordList[m4Idx];
+            const minStrokes = item.word.length * 5;
+
+            if (inkStrokes < minStrokes) {
+                handleWrongAttempt('m4-q-status', `Tulisan "${item.word}" belum lengkap! Tulis semua hurufnya terlebih dahulu.`);
+                speak(`Belum selesai! Tuliskan dulu semua huruf untuk kata ${item.word} di papan hologram!`);
+                return;
+            }
+
+            completeQuestionAndShowModal(
+                item.emoji,
+                `Tulisan ${item.word} Selesai!`,
+                `Kamu berhasil menulis kata ${item.word} di papan tulis hologram!`,
+                `Hebat! Tulisan ${item.word} selesai dengan rapi!`,
+                () => {
+                    m4Idx++;
+                    if (m4Idx < m4WordList.length) loadMission4Word();
+                    else {
+                        markMissionComplete(4);
+                        goHome();
+                        speak("Selamat! Planet empat Papan Tulis Hologram telah selesai!");
+                    }
+                }
+            );
+        }
+
+        /* ==========================================================================
+           9. MISI 5: SUSUN TRANSMISI KALIMAT
+           ========================================================================== */
+        const m5Sentences = [
+            { sentence: ['KUCING', 'MENGEJAR', 'NYAMUK'], emojis: '🐱 💨 🦟', fullText: 'Kucing mengejar nyamuk' },
+            { sentence: ['BUNGA', 'MELATI', 'WANGI'], emojis: '🌺 🌸 ✨', fullText: 'Bunga melati wangi' },
+            { sentence: ['PENYU', 'BERENANG', 'DI', 'LAUT'], emojis: '🐢 🌊 🐠', fullText: 'Penyu berenang di laut' },
+            { sentence: ['SINGA', 'MENGAUM', 'KERAS'], emojis: '🦁 📢 🌳', fullText: 'Singa mengaum keras' }
+        ];
+        let m5Idx = 0;
+        let m5Arranged = [];
+
+        function initMission5() {
+            showScreen('screen-mission-5');
+            m5Idx = 0;
+            loadMission5Sentence();
+        }
+
+        function loadMission5Sentence() {
+            const item = m5Sentences[m5Idx];
+            m5Arranged = [];
+            resetQuestionAttempt('m5-q-status');
+
+            const pct = Math.round(((m5Idx + 1) / m5Sentences.length) * 100);
+            document.getElementById('m5-step-label').textContent = `Transmisi ${m5Idx + 1} / ${m5Sentences.length}`;
+            document.getElementById('m5-progress-bar').style.width = `${pct}%`;
+            document.getElementById('m5-scene-emojis').textContent = item.emojis;
+
+            renderM5Slots();
+
+            const shuffled = item.sentence.map((w, idx) => ({ word: w, id: idx })).sort(() => Math.random() - 0.5);
+            const bank = document.getElementById('m5-word-bank');
+            bank.innerHTML = '';
+
+            shuffled.forEach(obj => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-3d bg-white hover:bg-cyan-50 border-4 border-cyan-400 px-4 py-3 rounded-2xl text-xl sm:text-2xl font-bold tracking-wide';
+                btn.innerHTML = formatSmartWord(obj.word);
+                btn.onclick = () => selectM5WordCard(obj, btn);
+                bank.appendChild(btn);
+            });
+
+            speak(`Susun kartu kata menjadi kalimat transmisi: ${item.fullText}!`);
+        }
+
+        function renderM5Slots() {
+            const item = m5Sentences[m5Idx];
+            const slots = document.getElementById('m5-sentence-slots');
+            slots.innerHTML = '';
+
+            for (let i = 0; i < item.sentence.length; i++) {
+                const box = document.createElement('div');
+                if (m5Arranged[i]) {
+                    box.className = 'bg-cyan-100 border-4 border-cyan-500 px-4 py-2.5 rounded-2xl text-xl sm:text-2xl font-bold shadow animate-pop';
+                    box.innerHTML = formatSmartWord(m5Arranged[i]);
+                } else {
+                    box.className = 'w-24 sm:w-28 h-12 sm:h-14 bg-slate-800 border-2 border-dashed border-cyan-400 rounded-xl flex items-center justify-center text-sm font-bold text-cyan-300';
+                    box.textContent = `Kata ${i + 1}`;
+                }
+                slots.appendChild(box);
+            }
+        }
+
+        function selectM5WordCard(obj, btnEl) {
+            const item = m5Sentences[m5Idx];
+            const expectedWord = item.sentence[m5Arranged.length];
+
+            if (obj.word === expectedWord) {
+                playSfx('click');
+                btnEl.disabled = true;
+                btnEl.classList.add('opacity-30');
+                m5Arranged.push(obj.word);
+                renderM5Slots();
+                speak(obj.word.toLowerCase());
+
+                if (m5Arranged.length === item.sentence.length) {
+                    setTimeout(() => {
+                        completeQuestionAndShowModal(
+                            '🛰️',
+                            'Transmisi Kalimat Terkirim!',
+                            `"${item.fullText}"`,
+                            `Luar biasa! Kalimat ${item.fullText} tersusun sempurna!`,
+                            () => {
+                                m5Idx++;
+                                if (m5Idx < m5Sentences.length) loadMission5Sentence();
+                                else {
+                                    markMissionComplete(5);
+                                    openTrophyScreen();
+                                }
+                            }
+                        );
+                    }, 600);
+                }
+            } else {
+                btnEl.classList.add('animate-shake');
+                setTimeout(() => btnEl.classList.remove('animate-shake'), 380);
+                handleWrongAttempt('m5-q-status', `Urutan kata "${obj.word}" salah! Dengarkan lagi kalimatnya.`);
+                speak(`Salah! Urutan kata belum tepat. Dengarkan lagi kalimat: ${item.fullText}`);
+            }
+        }
+
+        window.onload = () => {
+            if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+        };
+    </script>
+</body>
+</html>
